@@ -8,7 +8,8 @@ import StatusView from '@/components/StatusView';
 import TriageWorkspace from '@/components/TriageWorkspace';
 import { buildMockBrief, checkBackendHealth, sendChatToAgent } from '@/lib/mockApi';
 import { ChatMessage, IntakePayload, StructuredBrief } from '@/lib/types';
-import { Activity, Bot, FileText } from 'lucide-react';
+import { Bot, FileText } from 'lucide-react';
+import HopscotchLogo from '@/components/HopscotchLogo';
 
 const DEFAULT_INTAKE: IntakePayload = {
   state_code: 'MS',
@@ -166,13 +167,17 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-100 text-slate-900">
       <header className="sticky top-0 z-30 backdrop-blur-md bg-slate-950/95 text-white px-4 sm:px-6 py-2.5 border-b border-slate-800 flex flex-col gap-3 md:grid md:grid-cols-3 md:items-center shadow-sm">
-        <div className="flex items-center gap-3 md:justify-self-start">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-inner shrink-0">
-            <Activity className="w-4 h-4 text-white" />
+        <div className="flex items-center gap-2.5 md:justify-self-start">
+          <HopscotchLogo className="w-8 h-8 shrink-0 shadow-inner" />
+          <div className="leading-tight">
+            <h1 className="text-base font-bold tracking-tight sm:text-lg flex items-baseline gap-1">
+              <span className="text-white">hopscotch</span>
+              <span className="text-[#FF6B54]">health</span>
+            </h1>
+            <p className="text-[10.5px] text-slate-300 font-medium hidden sm:block">
+              {lang === 'es' ? 'Enrutamiento pediátrico rápido' : 'Fast pediatric care routing'}
+            </p>
           </div>
-          <h1 className="text-base font-bold tracking-tight sm:text-lg">
-            {lang === 'es' ? 'Triaje de Intervención Temprana' : 'Early Intervention Referral Triage'}
-          </h1>
         </div>
 
         <nav

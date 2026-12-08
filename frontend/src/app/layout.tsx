@@ -14,8 +14,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Early Intervention Referral Triage · IDEA Part C (MS)",
-  description: "Early Intervention & Developmental Screening Triage Assistant",
+  title: "Hopscotch Health — Fast Pediatric Care Routing",
+  description: "Hopscotch Health · Agentic Pediatric Care Navigation & Routing (IDEA Part C ≤45-Day Triage)",
 };
 
 export default function RootLayout({

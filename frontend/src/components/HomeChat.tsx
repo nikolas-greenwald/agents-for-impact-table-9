@@ -6,6 +6,7 @@ import { sendChatToAgent } from '@/lib/mockApi';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import ChatMarkdown from '@/components/ChatMarkdown';
+import HopscotchLogo from '@/components/HopscotchLogo';
 import { Bot, ClipboardPlus, Send, User } from 'lucide-react';
 
 export default function HomeChat({
@@ -64,11 +65,9 @@ export default function HomeChat({
         {messages.length === 0 ? (
           <div className="py-10 space-y-6">
             <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto shadow-sm">
-                <Bot className="w-6 h-6" />
-              </div>
+              <HopscotchLogo className="w-12 h-12 mx-auto shadow-sm" />
               <h2 className="text-2xl font-bold text-slate-900">
-                {lang === 'es' ? 'Asistente ADK de Intervención Temprana' : 'Early Intervention ADK Assistant'}
+                {lang === 'es' ? 'Asistente ADK de Hopscotch Health' : 'Hopscotch Health ADK Assistant'}
               </h2>
               <p className="text-sm text-slate-500 max-w-xl mx-auto">
                 {lang === 'es'
