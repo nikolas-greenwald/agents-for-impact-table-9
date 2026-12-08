@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>First Milestones — Intake to Chat Triage Mockup (MS · Track 1)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --ok: #047857;
+      --ok-soft: #ecfdf5;
+      --bad: #b91c1c;
+      --bad-soft: #fef2f2;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--primary);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .pill {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.14); color: #e2e8f0;
+    }
+    .pill.mockup { background: #7c3aed; color: #fff; }
+    .pill.synth { background: #334155; color: #fcd34d; }
+    .back-btn {
+      background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25);
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+      display: none;
+    }
+    .back-btn:hover { background: rgba(255,255,255,0.22); }
+
+    /* STEP 1: INTAKE VIEW */
+    #intakeView {
+      max-width: 780px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+    .intake-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 28px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .intake-card h2 { font-size: 20px; margin-bottom: 4px; }
+    .intake-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 18px;
+    }
+    @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label {
+      display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px;
+    }
+    .field input, .field select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; background: #fff;
+    }
+    .checks-row {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0;
+    }
+    .check-box {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 8px; background: #f8fafc;
+      font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .submit-btn {
+      width: 100%; padding: 12px 18px; background: var(--primary); color: #fff;
+      border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer;
+      margin-top: 8px;
+    }
+    .submit-btn:hover { background: #1e40af; }
+
+    /* STEP 2: CHAT + NODES WORKSPACE */
+    #workspaceView {
+      display: none;
+      height: calc(100vh - 55px);
+      grid-template-columns: 1.05fr 1fr;
+    }
+    @media (max-width: 980px) {
+      #workspaceView { grid-template-columns: 1fr; height: auto; }
+    }
+
+    /* Left: Chat */
+    .chat-col {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 18px;
+      overflow: hidden;
+    }
+    .case-strip {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+    .msg {
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.48;
+      max-width: 92%;
+    }
+    .msg.user { background: var(--primary); color: #fff; align-self: flex-end; }
+    .msg.agent { background: #f1f5f9; color: var(--text); align-self: flex-start; border: 1px solid #e2e8f0; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .chip {
+      font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--primary); }
+    .chat-input { display: flex; gap: 8px; }
+    .chat-input input {
+      flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+    }
+    .chat-input button {
+      background: var(--primary); color: #fff; border: none; padding: 0 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Right: Nodes & Top Algorithmic Suggestions */
+    .nodes-col {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .panel h3 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--muted); margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .route-card {
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 13px;
+      margin-bottom: 9px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .route-card:last-child { margin-bottom: 0; }
+    .route-card.selected { border-color: var(--ok); background: var(--ok-soft); }
+    .route-card.avoided { border-color: #fecaca; background: var(--bad-soft); }
+    .route-card.avoided.selected { border-color: var(--bad); }
+    .route-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .route-title { font-size: 13px; font-weight: 700; }
+    .score-pill {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .score-ok { background: #d1fae5; color: var(--ok); }
+    .score-bad { background: #fee2e2; color: var(--bad); }
+    .route-meta { font-size: 11.5px; color: var(--muted); }
+
+    .node-chain {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .node-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc;
+      font-size: 12.5px;
+    }
+    .node-item.bounce { background: var(--bad-soft); border-color: #fca5a5; }
+    .node-item.ok { background: var(--ok-soft); border-color: #6ee7b7; }
+    .chan-badge {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px;
+    }
+    .chan-ehr { background: #d1fae5; color: var(--ok); }
+    .chan-fax { background: #fee2e2; color: var(--bad); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>First Milestones · IDEA Part C Triage</h1>
+      <span class="pill mockup">UI Mockup · MS Track 1</span>
+      <span class="pill synth">100% Synthetic Providers &amp; Referral Logs</span>
+    </div>
+    <button id="backBtn" class="back-btn" onclick="goBack()">&larr; Edit Intake</button>
+  </header>
+
+  <!-- STEP 1: INTAKE FORM -->
+  <main id="intakeView">
+    <div class="intake-card">
+      <h2>Step 1 · Toddler Referral Intake (Mississippi)</h2>
+      <p class="intake-sub">
+        Enter the incoming child's referral details. Submitting queries BigQuery <code>ReferralGraph</code> (<code>-{2,4}-&gt;</code>) and opens the ADK triage chat with ranked &le;45-day pathways on the side.
+      </p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Child Home Census Tract (GEOID)</label>
+          <select id="inTract">
+            <option value="28133950200">28133950200 — Upper/Central Delta (High Poverty)</option>
+            <option value="28133950100">28133950100 — Leflore / Upper Delta</option>
+            <option value="28133950300">28133950300 — Sunflower County</option>
+            <option value="28133950402">28133950402 — Bolivar County</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Child Age (Months · Part C Cliff at 36m)</label>
+          <input id="inAge" type="number" value="22" min="0" max="35" />
+        </div>
+
+        <div class="field">
+          <label>Primary Developmental Concern</label>
+          <select id="inConcern">
+            <option value="Social-Communication / Autism Screen" selected>Social-Communication / Autism Screen</option>
+            <option value="Expressive Speech/Language">Expressive Speech/Language</option>
+            <option value="Motor Milestone Delay">Motor Milestone Delay</option>
+            <option value="Feeding &amp; Sensory">Feeding &amp; Sensory</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Primary Home Language</label>
+          <select id="inLang">
+            <option value="Spanish (Bilingual Needed)" selected>Spanish (Bilingual Evaluator Needed)</option>
+            <option value="English">English</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="checks-row">
+        <label class="check-box"><input id="inMedicaid" type="checkbox" checked /> Medicaid Coverage</label>
+        <label class="check-box"><input id="inNoCar" type="checkbox" checked /> Zero-Vehicle Household</label>
+      </div>
+
+      <button class="submit-btn" onclick="submitIntake()">Submit Intake &amp; Run BigQuery Graph Triage &rarr;</button>
+    </div>
+  </main>
+
+  <!-- STEP 2: CHAT + SIDE NODES & TOP SUGGESTIONS -->
+  <main id="workspaceView">
+    <!-- Left: Chat -->
+    <section class="chat-col">
+      <div class="case-strip" id="caseSummary"></div>
+
+      <div class="messages" id="chatMsgs"></div>
+
+      <div class="chips">
+        <button class="chip" onclick="quickAsk('Why did CHAIN-MS-003 breach 45 days?')">Why did CHAIN-MS-003 breach?</button>
+        <button class="chip" onclick="quickAsk('Simulate fixing MS-011 & MS-015 paper fax')">Simulate fixing MS-011/015</button>
+        <button class="chip" onclick="quickAsk('Show Post-Output Equity Audit')">Post-Output Equity Audit</button>
+        <button class="chip" onclick="quickAsk('Write EN / ES Caregiver Action Note')">EN / ES Caregiver Note</button>
+      </div>
+
+      <div class="chat-input">
+        <input id="chatBox" placeholder="Ask the ADK triage agent about routes, hubs, or equity..." />
+        <button onclick="sendChat()">Send</button>
+      </div>
+    </section>
+
+    <!-- Right: Top Ranked Suggestions + Nodes Inspector -->
+    <section class="nodes-col">
+      <div class="panel">
+        <h3>
+          <span>Top Algorithmic Route Suggestions (BigQuery ISO GQL)</span>
+          <span style="color:var(--ok);">45-Day Statutory Clock</span>
+        </h3>
+
+        <div class="route-card selected" id="card-r1" onclick="selectRoute('r1')">
+          <div class="route-top">
+            <span class="route-title">#1 Recommended · 3-Hop Direct EHR Route</span>
+            <span class="score-pill score-ok">26 Days &le; 45d (Score 96)</span>
+          </div>
+          <div class="route-meta">Medicaid OK · Bilingual OK · Part C Enrolled · 9.4 km · 100% ehr_electronic_portal</div>
+        </div>
+
+        <div class="route-card" id="card-r2" onclick="selectRoute('r2')">
+          <div class="route-top">
+            <span class="route-title">#2 Fast-Track · 2-Hop Direct IFSP Route</span>
+            <span class="score-pill score-ok">21 Days &le; 45d (Score 91)</span>
+          </div>
+          <div class="route-meta">Medicaid OK · Bilingual OK · 14.2 km · 100% ehr_electronic_portal</div>
+        </div>
+
+        <div class="route-card" id="card-r3" onclick="selectRoute('r3')">
+          <div class="route-top">
+            <span class="route-title">#3 Backup · 3-Hop Regional EHR Route</span>
+            <span class="score-pill score-ok">38 Days &le; 45d (Score 78)</span>
+          </div>
+          <div class="route-meta">Medicaid OK · Bilingual OK · 18.6 km · Tele-Eval available for zero-vehicle</div>
+        </div>
+
+        <div class="route-card avoided" id="card-bad" onclick="selectRoute('bad')">
+          <div class="route-top">
+            <span class="route-title">Avoided · Historical 4-Hop Fax Bounce (CHAIN-MS-003)</span>
+            <span class="score-pill score-bad">73 Days · BREACH (+28d)</span>
+          </div>
+          <div class="route-meta">Rejected by algo: paper_fax (14d + 23d) &rarr; Hop-3 Bilingual Bounce (22d)</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>
+          <span id="nodeHeader">Selected Path Nodes (CareNode &rarr; ReferralHandoff)</span>
+          <span>Click any route above</span>
+        </h3>
+        <div class="node-chain" id="nodeList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ROUTES = {
+      r1: {
+        title: 'Nodes for #1 Recommended Route (26 Days Total)',
+        nodes: [
+          { cls: 'ok', name: 'Hop 1: Screening Clinic → EHR Intake Desk', meta: 'Wait: 6d · Medicaid & Bilingual Pre-Verified', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' },
+          { cls: 'ok', name: 'Hop 2: EHR Intake → Bilingual Eval Hub (9.4 km)', meta: 'Wait: 11d · Part C Enrolled · Spanish Slot Open', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' },
+          { cls: 'ok', name: 'Hop 3: Eval Hub → Active Therapy Vendor', meta: 'Wait: 9d · Initial IFSP + Speech/Autism Slot', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' }
+        ]
+      },
+      r2: {
+        title: 'Nodes for #2 Fast-Track Route (21 Days Total)',
+        nodes: [
+          { cls: 'ok', name: 'Hop 1: Screening Clinic → Fast-Track Coordinator', meta: 'Wait: 7d · Complete Packet Verified', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' },
+          { cls: 'ok', name: 'Hop 2: Fast-Track → Direct IFSP Therapy Vendor (14.2 km)', meta: 'Wait: 14d · Medicaid + Bilingual OK', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' }
+        ]
+      },
+      r3: {
+        title: 'Nodes for #3 Backup Route (38 Days Total)',
+        nodes: [
+          { cls: 'ok', name: 'Hop 1: Screening Clinic → Regional EHR Hub', meta: 'Wait: 8d · Electronic Packet', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' },
+          { cls: 'ok', name: 'Hop 2: Regional Hub → Bilingual Tele-Eval Hub', meta: 'Wait: 14d · Zero-Vehicle Tele-Eval Option', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' },
+          { cls: 'ok', name: 'Hop 3: Tele-Eval Hub → Therapy Vendor (18.6 km)', meta: 'Wait: 16d · Clears 45d with 7d buffer', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' }
+        ]
+      },
+      bad: {
+        title: 'Avoided Historical Breach: CHAIN-MS-003 (73 Days Total)',
+        nodes: [
+          { cls: 'bounce', name: 'Hop 1: SYN-PROV-MS-003 → SYN-PROV-MS-011', meta: 'Wait: 14d · Initial Screen Referral', chan: 'paper_fax', chanCls: 'chan-fax' },
+          { cls: 'bounce', name: 'Hop 2: SYN-PROV-MS-011 → SYN-PROV-MS-015', meta: 'Wait: 23d · Blind Eval Routing (no bilingual check)', chan: 'paper_fax', chanCls: 'chan-fax' },
+          { cls: 'bounce', name: 'Hop 3: SYN-PROV-MS-015 → SYN-PROV-MS-019', meta: 'Wait: 22d · BOUNCE: Bilingual Slot Unavailable', chan: 'paper_fax', chanCls: 'chan-fax' },
+          { cls: '', name: 'Hop 4: SYN-PROV-MS-019 → SYN-PROV-MS-028', meta: 'Wait: 14d · Secondary Eval to Therapy Vendor', chan: 'ehr_electronic_portal', chanCls: 'chan-ehr' }
+        ]
+      }
+    };
+
+    function submitIntake() {
+      const tract = document.getElementById('inTract').value;
+      const age = document.getElementById('inAge').value;
+      const concern = document.getElementById('inConcern').value;
+      const lang = document.getElementById('inLang').value;
+      const medicaid = document.getElementById('inMedicaid').checked ? 'Medicaid' : 'Non-Medicaid';
+      const noCar = document.getElementById('inNoCar').checked ? 'Zero-Vehicle' : 'Has Vehicle';
+
+      document.getElementById('caseSummary').innerHTML =
+        '<span><strong>Active MS Case:</strong> Tract <code>' + tract + '</code> · ' + age + 'm · ' + concern + '</span>' +
+        '<span>' + medicaid + ' · ' + lang + ' · ' + noCar + '</span>';
+
+      document.getElementById('chatMsgs').innerHTML =
+        '<div class="msg user">New MS Referral — Tract ' + tract + ', ' + age + ' months, ' + concern + ', ' + medicaid + ', ' + lang + ', ' + noCar + '. Find the best &le;45-day route.</div>' +
+        '<div class="msg agent"><strong>ADK Triage Agent:</strong> Queried BigQuery <code>ReferralGraph</code> (<code>-{2,4}-&gt;</code> correlated on <code>case_chain_id</code>).<br/><br/>' +
+        '• <strong>Avoided:</strong> <code>SYN-PROV-MS-011 &rarr; MS-015</code> (historical 73-day <code>paper_fax</code> + Hop-3 bilingual bounce).<br/>' +
+        '• <strong>Top Algorithmic Pick (#1):</strong> <strong>26-day 3-hop electronic route</strong> (9.4 km, Medicaid + Spanish bilingual verified, 19-day buffer under the 45-day IDEA Part C clock).<br/><br/>' +
+        'Click any ranked route on the right to inspect its <code>CareNode</code> hops, or use the quick prompts below.</div>';
+
+      document.getElementById('intakeView').style.display = 'none';
+      document.getElementById('workspaceView').style.display = 'grid';
+      document.getElementById('backBtn').style.display = 'inline-block';
+      selectRoute('r1');
+    }
+
+    function goBack() {
+      document.getElementById('workspaceView').style.display = 'none';
+      document.getElementById('intakeView').style.display = 'block';
+      document.getElementById('backBtn').style.display = 'none';
+    }
+
+    function selectRoute(key) {
+      ['r1', 'r2', 'r3', 'bad'].forEach(k => document.getElementById('card-' + k).classList.remove('selected'));
+      document.getElementById('card-' + key).classList.add('selected');
+      const data = ROUTES[key];
+      document.getElementById('nodeHeader').textContent = data.title;
+      document.getElementById('nodeList').innerHTML = data.nodes.map(n =>
+        '<div class="node-item ' + n.cls + '">' +
+          '<div><strong>' + n.name + '</strong><div style="color:#475569;font-size:11.5px;">' + n.meta + '</div></div>' +
+          '<span class="chan-badge ' + n.chanCls + '">' + n.chan + '</span>' +
+        '</div>'
+      ).join('');
+    }
+
+    function quickAsk(text) {
+      document.getElementById('chatBox').value = text;
+      sendChat();
+    }
+
+    function sendChat() {
+      const box = document.getElementById('chatBox');
+      const q = box.value.trim();
+      if (!q) return;
+      const msgs = document.getElementById('chatMsgs');
+      msgs.innerHTML += '<div class="msg user">' + q + '</div>';
+      let reply = 'Queried <code>a4i_early_intervention.ReferralGraph</code> for MS and updated the side recommendations.';
+      if (q.toLowerCase().includes('equity')) {
+        reply = '<strong>Post-Output Equity Audit:</strong> <code>audit_*</code> columns were excluded from routing and joined after on <code>28133950200</code>. Zero-vehicle distance is <strong>9.4 km</strong> (tele-eval backup ready). Note: <code>limited_english_rate</code> is <code>0.0</code> in ACS, so statewide NSCH (12.3% screened) + provider bilingual flags were used.';
+      } else if (q.toLowerCase().includes('caregiver') || q.toLowerCase().includes('note')) {
+        reply = '<strong>EN:</strong> Your child\'s referral was sent electronically. Expect an evaluation within 17 days with a Spanish-speaking Medicaid provider.<br/><strong>ES:</strong> Su referencia se envió electrónicamente. Su cita será dentro de 17 días con un proveedor bilingüe que acepta Medicaid.';
+      } else if (q.toLowerCase().includes('simulate')) {
+        reply = '<strong>Counterfactual Fix:</strong> Upgrading <code>MS-011</code> &amp; <code>MS-015</code> from <code>paper_fax</code> (19.7d/hop) to <code>ehr_electronic_portal</code> (13.3d/hop) with bilingual pre-checks eliminates Hop-3 bounces, dropping 18 of 26 breached MS chains under 45 days.';
+      }
+      msgs.innerHTML += '<div class="msg agent"><strong>ADK Triage Agent:</strong> ' + reply + '</div>';
+      box.value = '';
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+  </script>
+</body>
+</html>

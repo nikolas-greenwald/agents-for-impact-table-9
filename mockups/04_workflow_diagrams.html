@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>First Milestones — Agent &amp; UI Workflow Diagrams (MS · Track 1)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --agent: #1d4ed8;
+      --agent-bg: #eff6ff;
+      --ui: #047857;
+      --ui-bg: #ecfdf5;
+      --bq: #7c3aed;
+      --bq-bg: #f5f3ff;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 28px 48px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 18px 24px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { font-size: 19px; font-weight: 700; }
+    header p { font-size: 13px; color: #cbd5e1; margin-top: 3px; }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; }
+    .leg-item {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .leg-ui { background: var(--ui-bg); color: var(--ui); }
+    .leg-agent { background: var(--agent-bg); color: var(--agent); }
+    .leg-bq { background: var(--bq-bg); color: var(--bq); }
+    .leg-guard { background: var(--warn-bg); color: var(--warn); }
+
+    .nav-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .nav-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+    .section { display: none; flex-direction: column; gap: 18px; }
+    .section.active { display: flex; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;
+      flex-wrap: wrap; gap: 8px;
+    }
+    .card-head h2 { font-size: 16px; font-weight: 700; }
+    .card-head span { font-size: 12px; color: var(--muted); }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 980px) { .two-col { grid-template-columns: 1fr; } }
+
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    svg { display: block; width: 100%; height: auto; }
+    .box-title { font-size: 12px; font-weight: 700; fill: #0f172a; }
+    .box-sub { font-size: 10.5px; fill: #475569; }
+    .lane-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>First Milestones · Agent &amp; UI Workflow Diagrams (MS · Track 1)</h1>
+      <p>End-to-end architecture + feature-by-feature Agent &amp; UI flowcharts</p>
+    </div>
+    <div class="legend">
+      <span class="leg-item leg-ui">UI / Coordinator Layer</span>
+      <span class="leg-item leg-agent">ADK + Gemini Agent</span>
+      <span class="leg-item leg-bq">BigQuery MCP &amp; ISO GQL</span>
+      <span class="leg-item leg-guard">Policy / Guardrail</span>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="nav-btn active" onclick="showTab(event,'arch')">1. System Architecture</button>
+    <button class="nav-btn" onclick="showTab(event,'f1')">2. Feature 1: &le;45-Day Triage Routing</button>
+    <button class="nav-btn" onclick="showTab(event,'f2')">3. Feature 2: Bounce Hub &amp; Counterfactual</button>
+    <button class="nav-btn" onclick="showTab(event,'f3')">4. Feature 3: Equity Audit &amp; Zero-Vehicle</button>
+    <button class="nav-btn" onclick="showTab(event,'f4')">5. Feature 4: Bilingual Note &amp; Provenance</button>
+  </nav>
+
+  <!-- 1. SYSTEM ARCHITECTURE -->
+  <section id="arch" class="section active">
+    <div class="card">
+      <div class="card-head">
+        <h2>End-to-End System Flow: UI &harr; ADK Agent &harr; BigQuery Property Graph</h2>
+        <span>Cloud Run / Agent Runtime · BigQuery Enterprise (a4i-graph)</span>
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 1100 320">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+          </defs>
+
+          <!-- Lane backgrounds -->
+          <rect x="10" y="10" width="250" height="300" rx="10" fill="#ecfdf5" stroke="#a7f3d0" />
+          <text x="26" y="34" class="lane-label" fill="#047857">1. Frontend UI (Coordinator)</text>
+
+          <rect x="285" y="10" width="380" height="300" rx="10" fill="#eff6ff" stroke="#bfdbfe" />
+          <text x="301" y="34" class="lane-label" fill="#1d4ed8">2. Python ADK Agent (Gemini)</text>
+
+          <rect x="690" y="10" width="400" height="300" rx="10" fill="#f5f3ff" stroke="#ddd6fe" />
+          <text x="706" y="34" class="lane-label" fill="#7c3aed">3. BigQuery + MCP Data Layer (MS)</text>
+
+          <!-- UI Nodes -->
+          <rect x="28" y="58" width="214" height="58" rx="8" fill="#fff" stroke="#047857" stroke-width="1.5" />
+          <text x="135" y="80" text-anchor="middle" class="box-title">Incoming Toddler Form</text>
+          <text x="135" y="98" text-anchor="middle" class="box-sub">Tract, Age (m), Medicaid, Bilingual, No-Car</text>
+
+          <rect x="28" y="142" width="214" height="58" rx="8" fill="#fff" stroke="#047857" stroke-width="1.5" />
+          <text x="135" y="164" text-anchor="middle" class="box-title">Interactive 45-Day Brief</text>
+          <text x="135" y="182" text-anchor="middle" class="box-sub">Clock, Multi-Hop SVG, Hub Fix, Equity, Note</text>
+
+          <rect x="28" y="226" width="214" height="58" rx="8" fill="#fff" stroke="#047857" stroke-width="1.5" />
+          <text x="135" y="248" text-anchor="middle" class="box-title">Caregiver Handoff (EN / ES)</text>
+          <text x="135" y="266" text-anchor="middle" class="box-sub">Plain-language action plan + 100% synthetic tag</text>
+
+          <!-- Agent Nodes -->
+          <rect x="308" y="58" width="160" height="62" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.5" />
+          <text x="388" y="82" text-anchor="middle" class="box-title">ADK Orchestrator</text>
+          <text x="388" y="100" text-anchor="middle" class="box-sub">Parses intent &amp; constraints</text>
+
+          <rect x="490" y="58" width="156" height="62" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.5" />
+          <text x="568" y="82" text-anchor="middle" class="box-title">Custom GQL Tool</text>
+          <text x="568" y="100" text-anchor="middle" class="box-sub">ISO GQL -{2,4}-&gt; + <=45d</text>
+
+          <rect x="308" y="150" width="160" height="62" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+          <text x="388" y="174" text-anchor="middle" class="box-title">Policy &amp; Age Guardrail</text>
+          <text x="388" y="192" text-anchor="middle" class="box-sub">36m cliff, zero-car distance</text>
+
+          <rect x="490" y="150" width="156" height="62" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.5" />
+          <text x="568" y="174" text-anchor="middle" class="box-title">Equity Audit Step</text>
+          <text x="568" y="192" text-anchor="middle" class="box-sub">Post-routing audit_* join</text>
+
+          <rect x="308" y="236" width="338" height="52" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.5" />
+          <text x="477" y="258" text-anchor="middle" class="box-title">Gemini Structured Brief &amp; EN/ES Synthesis</text>
+          <text x="477" y="274" text-anchor="middle" class="box-sub">Returns JSON for UI cards + caregiver prose</text>
+
+          <!-- BigQuery Nodes -->
+          <rect x="712" y="58" width="175" height="62" rx="8" fill="#fff" stroke="#7c3aed" stroke-width="1.5" />
+          <text x="799" y="82" text-anchor="middle" class="box-title">BigQuery MCP Server</text>
+          <text x="799" y="100" text-anchor="middle" class="box-sub">Managed schema &amp; SQL</text>
+
+          <rect x="902" y="58" width="170" height="62" rx="8" fill="#fff" stroke="#7c3aed" stroke-width="1.5" />
+          <text x="987" y="82" text-anchor="middle" class="box-title">ReferralGraph (GQL)</text>
+          <text x="987" y="100" text-anchor="middle" class="box-sub">CareNode &amp; ReferralHandoff</text>
+
+          <rect x="712" y="150" width="360" height="58" rx="8" fill="#fff" stroke="#7c3aed" stroke-width="1.5" />
+          <text x="892" y="174" text-anchor="middle" class="box-title">a4i_early_intervention (MS · 5 Tables)</text>
+          <text x="892" y="192" text-anchor="middle" class="box-sub">30 CareNodes · 149 Edges · 44 Chains · 64 ACS Tracts · 6 NSCH</text>
+
+          <rect x="712" y="232" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.2" />
+          <text x="892" y="254" text-anchor="middle" class="box-title">Data Traps Enforced</text>
+          <text x="892" y="272" text-anchor="middle" class="box-sub">Ignore limited_english_rate=0 · No 6x NSCH fan-out · case_chain_id</text>
+
+          <!-- Arrows -->
+          <line x1="242" y1="87" x2="306" y2="87" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="468" y1="87" x2="488" y2="87" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="646" y1="87" x2="710" y2="87" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="887" y1="87" x2="900" y2="87" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="987" y1="120" x2="987" y2="148" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="712" y1="179" x2="648" y2="179" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="490" y1="181" x2="470" y2="181" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="388" y1="212" x2="388" y2="234" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="308" y1="262" x2="244" y2="175" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+          <line x1="135" y1="200" x2="135" y2="224" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. FEATURE 1: TRIAGE ROUTING -->
+  <section id="f1" class="section">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <h2>Feature 1 · Agent Workflow (&le;45-Day Routing)</h2>
+          <span>Custom Python ISO GQL Tool</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 520 430">
+            <rect x="60" y="14" width="400" height="50" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="260" y="35" text-anchor="middle" class="box-title">1. Receive Child Referral Payload</text>
+            <text x="260" y="51" text-anchor="middle" class="box-sub">tract=28133950200, age=22m, Medicaid=T, Spanish=T</text>
+
+            <line x1="260" y1="64" x2="260" y2="88" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="90" width="400" height="58" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5" />
+            <text x="260" y="112" text-anchor="middle" class="box-title">2. Traverse Historical Breaches (ISO GQL -{2,4}-&gt;)</text>
+            <text x="260" y="128" text-anchor="middle" class="box-sub">Correlate case_chain_id &rarr; flag MS-011/015/016/025 bounce hubs</text>
+
+            <line x1="260" y1="148" x2="260" y2="172" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="174" width="400" height="58" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5" />
+            <text x="260" y="196" text-anchor="middle" class="box-title">3. Filter Valid 2-to-3-Hop Electronic Paths</text>
+            <text x="260" y="212" text-anchor="middle" class="box-sub">ehr_electronic_portal + Medicaid + Bilingual + Part C Enrolled</text>
+
+            <line x1="260" y1="232" x2="260" y2="256" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="258" width="400" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="260" y="280" text-anchor="middle" class="box-title">4. Check 45-Day Budget &amp; Distance (ST_DISTANCE)</text>
+            <text x="260" y="296" text-anchor="middle" class="box-sub">Sum hop wait days &le; 45? If zero-vehicle, flag &gt;25km trips</text>
+
+            <line x1="260" y1="314" x2="260" y2="338" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="340" width="400" height="62" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="364" text-anchor="middle" class="box-title">5. Return Ranked Route + Avoided Bounce Comparison</text>
+            <text x="260" y="382" text-anchor="middle" class="box-sub">26-day 3-hop EHR route vs 73-day 4-hop paper_fax bounce</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Feature 1 · UI Workflow (Coordinator Screen)</h2>
+          <span>What the Coordinator Sees &amp; Clicks</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 520 430">
+            <rect x="60" y="14" width="400" height="50" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="35" text-anchor="middle" class="box-title">1. Enter Referral in Left Sidebar</text>
+            <text x="260" y="51" text-anchor="middle" class="box-sub">Select tract, age, concern + toggle Medicaid / Spanish / Zero-Car</text>
+
+            <line x1="260" y1="64" x2="260" y2="88" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="90" width="400" height="58" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="260" y="112" text-anchor="middle" class="box-title">2. Automatic 36-Month Aging-Out Banner</text>
+            <text x="260" y="128" text-anchor="middle" class="box-sub">Shows months remaining before Part C eligibility ends</text>
+
+            <line x1="260" y1="148" x2="260" y2="172" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="174" width="400" height="58" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" />
+            <text x="260" y="196" text-anchor="middle" class="box-title">3. Side-by-Side 45-Day Clock Banner</text>
+            <text x="260" y="212" text-anchor="middle" class="box-sub">Red bar (73d breached) vs Green bar (26d compliant)</text>
+
+            <line x1="260" y1="232" x2="260" y2="256" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="258" width="400" height="58" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="280" text-anchor="middle" class="box-title">4. Hop-by-Hop Provider Sequence Cards</text>
+            <text x="260" y="296" text-anchor="middle" class="box-sub">Each card shows channel badge, wait days, Medicaid/Bilingual OK</text>
+
+            <line x1="260" y1="316" x2="260" y2="340" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="342" width="400" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="260" y="365" text-anchor="middle" class="box-title">5. Coordinator Approves &amp; Exports Route</text>
+            <text x="260" y="383" text-anchor="middle" class="box-sub">Triggers Equity Audit &amp; Bilingual Caregiver Note tabs</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. FEATURE 2: BOUNCE HUB & COUNTERFACTUAL -->
+  <section id="f2" class="section">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <h2>Feature 2 · Agent Workflow (Bounce &amp; Counterfactual)</h2>
+          <span>Track 2 Overlap + Bonus (+10 pts)</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 520 380">
+            <rect x="60" y="16" width="400" height="54" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5" />
+            <text x="260" y="38" text-anchor="middle" class="box-title">1. Aggregate All 44 MS Chains in ReferralGraph</text>
+            <text x="260" y="54" text-anchor="middle" class="box-sub">2-hop (0 breach), 3-hop (0 breach), 4-hop (26/26 breach, 72.8d avg)</text>
+
+            <line x1="260" y1="70" x2="260" y2="96" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="98" width="400" height="58" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="260" y="120" text-anchor="middle" class="box-title">2. Separate Flat Symptoms from Upstream Causes</text>
+            <text x="260" y="136" text-anchor="middle" class="box-sub">MS-011/012 have 0 bounces themselves, but 100% paper_fax outbound</text>
+
+            <line x1="260" y1="156" x2="260" y2="182" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="184" width="400" height="62" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="260" y="206" text-anchor="middle" class="box-title">3. Run Counterfactual Edge Replacement</text>
+            <text x="260" y="224" text-anchor="middle" class="box-sub">Swap paper_fax (19.7d) &rarr; e-portal (13.3d) + remove Hop-3 bounce</text>
+
+            <line x1="260" y1="246" x2="260" y2="272" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="274" width="400" height="68" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="298" text-anchor="middle" class="box-title">4. Compute Child-Days Saved &amp; Breaches Eliminated</text>
+            <text x="260" y="316" text-anchor="middle" class="box-sub">Outputs exact count of chains dropping &le;45d (e.g., 18 of 26 chains)</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Feature 2 · UI Workflow (Visual Graph + Simulator)</h2>
+          <span>Built for the 3-Minute Demo Video</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 520 380">
+            <rect x="60" y="16" width="400" height="54" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="38" text-anchor="middle" class="box-title">1. Render SVG Multi-Hop Network Graph</text>
+            <text x="260" y="54" text-anchor="middle" class="box-sub">Dashed red edges for paper_fax; solid red for Hop-3 bounce</text>
+
+            <line x1="260" y1="70" x2="260" y2="96" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="98" width="400" height="58" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="120" text-anchor="middle" class="box-title">2. Display Top Bounce Hubs Ranked Table</text>
+            <text x="260" y="136" text-anchor="middle" class="box-sub">MS-025 (8 breaches), MS-015/016 (7 breaches, 7 fax), MS-011/012</text>
+
+            <line x1="260" y1="156" x2="260" y2="182" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="184" width="400" height="62" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="260" y="206" text-anchor="middle" class="box-title">3. User Clicks "Simulate Fix" Toggle</text>
+            <text x="260" y="224" text-anchor="middle" class="box-sub">Upgrades MS-011 &amp; MS-015 to ehr_electronic_portal</text>
+
+            <line x1="260" y1="246" x2="260" y2="272" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="274" width="400" height="68" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="298" text-anchor="middle" class="box-title">4. Live Graph &amp; KPIs Flip Red &rarr; Green</text>
+            <text x="260" y="316" text-anchor="middle" class="box-sub">Breached chains drop 26/44 &rarr; 8/44; bounce edge fades out</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. FEATURE 3: EQUITY AUDIT -->
+  <section id="f3" class="section">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <h2>Feature 3 · Agent Workflow (Post-Output Equity Audit)</h2>
+          <span>Strict Bias &amp; Data-Trap Discipline</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 520 350">
+            <rect x="60" y="16" width="400" height="54" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" />
+            <text x="260" y="38" text-anchor="middle" class="box-title">1. Routing Phase Excludes audit_* Columns</text>
+            <text x="260" y="54" text-anchor="middle" class="box-sub">Route only on wait days, Medicaid, bilingual match, distance</text>
+
+            <line x1="260" y1="70" x2="260" y2="96" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="98" width="400" height="58" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5" />
+            <text x="260" y="120" text-anchor="middle" class="box-title">2. Post-Routing Join on child_home_tract_geoid</text>
+            <text x="260" y="136" text-anchor="middle" class="box-sub">Join acs_under5_tract_demographics (STRING 11-char GEOID)</text>
+
+            <line x1="260" y1="156" x2="260" y2="182" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="184" width="400" height="58" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="260" y="206" text-anchor="middle" class="box-title">3. Enforce Data Traps &amp; Zero-Vehicle Check</text>
+            <text x="260" y="222" text-anchor="middle" class="box-sub">Skip limited_english_rate=0 · Use statewide NSCH · Flag &gt;25km</text>
+
+            <line x1="260" y1="242" x2="260" y2="268" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="270" width="400" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="292" text-anchor="middle" class="box-title">4. Emit Equity Audit Metrics + Tele-Eval Fallback</text>
+            <text x="260" y="308" text-anchor="middle" class="box-sub">Compare Delta (52.5%) vs Hinds (65.8%) &amp; travel burden</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Feature 3 · UI Workflow (Equity &amp; Access Panel)</h2>
+          <span>Transparent Disparity Reporting</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 520 350">
+            <rect x="60" y="16" width="400" height="54" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="38" text-anchor="middle" class="box-title">1. Open "Post-Output Equity Audit" Tab / Card</text>
+            <text x="260" y="54" text-anchor="middle" class="box-sub">Displays tract poverty_rate, no_vehicle_rate, audit_* shares</text>
+
+            <line x1="260" y1="70" x2="260" y2="96" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="98" width="400" height="58" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="260" y="120" text-anchor="middle" class="box-title">2. Zero-Vehicle Travel Guardrail Badge</text>
+            <text x="260" y="136" text-anchor="middle" class="box-sub">Green if &le;15 km; Amber with tele-eval option if distant</text>
+
+            <line x1="260" y1="156" x2="260" y2="182" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="184" width="400" height="58" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="260" y="206" text-anchor="middle" class="box-title">3. Statewide NSCH Context Callout</text>
+            <text x="260" y="222" text-anchor="middle" class="box-sub">Labeled "Statewide Only": 12.3% Non-English &lt;100% FPL screened</text>
+
+            <line x1="260" y1="242" x2="260" y2="268" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="270" width="400" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="292" text-anchor="middle" class="box-title">4. Before/After Disparity Summary</text>
+            <text x="260" y="308" text-anchor="middle" class="box-sub">Proves high-poverty tracts gain &le;45d access without 60km trips</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FEATURE 4: CAREGIVER NOTE & PROVENANCE -->
+  <section id="f4" class="section">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <h2>Feature 4 · Agent Workflow (Caregiver Note &amp; Provenance)</h2>
+          <span>Gemini Family Communication</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 520 300">
+            <rect x="60" y="16" width="400" height="54" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="260" y="38" text-anchor="middle" class="box-title">1. Take Approved &le;45-Day Route Metadata</text>
+            <text x="260" y="54" text-anchor="middle" class="box-sub">Provider names, wait days (26d), Medicaid &amp; bilingual status</text>
+
+            <line x1="260" y1="70" x2="260" y2="96" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="98" width="400" height="58" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="260" y="120" text-anchor="middle" class="box-title">2. Gemini Translates into Jargon-Free EN + ES</text>
+            <text x="260" y="136" text-anchor="middle" class="box-sub">6th-grade reading level, clear dates, zero-fax confirmation</text>
+
+            <line x1="260" y1="156" x2="260" y2="182" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="184" width="400" height="58" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="260" y="206" text-anchor="middle" class="box-title">3. Attach Synthetic-Data Provenance Statement</text>
+            <text x="260" y="222" text-anchor="middle" class="box-sub">SYN-PROV-* &amp; logs are 100% synthetic; ACS is real Census data</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Feature 4 · UI Workflow (Family Handoff View)</h2>
+          <span>Ready to Print / Send</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 520 300">
+            <rect x="60" y="16" width="400" height="54" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="38" text-anchor="middle" class="box-title">1. Side-by-Side English &amp; Español Cards</text>
+            <text x="260" y="54" text-anchor="middle" class="box-sub">Clear next steps, expected appointment window, Medicaid OK</text>
+
+            <line x1="260" y1="70" x2="260" y2="96" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="98" width="400" height="58" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" />
+            <text x="260" y="120" text-anchor="middle" class="box-title">2. One-Click Copy / Print for Caregiver</text>
+            <text x="260" y="136" text-anchor="middle" class="box-sub">Coordinator hands family a concrete, respectful plan</text>
+
+            <line x1="260" y1="156" x2="260" y2="182" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="60" y="184" width="400" height="58" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="260" y="206" text-anchor="middle" class="box-title">3. Persistent Header Synthetic-Data Badge</text>
+            <text x="260" y="222" text-anchor="middle" class="box-sub">Always visible in UI &amp; pitch recording for judge verification</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function showTab(evt, id) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      evt.target.classList.add('active');
+    }
+  </script>
+</body>
+</html>
