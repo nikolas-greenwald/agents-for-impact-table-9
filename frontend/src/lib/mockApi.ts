@@ -260,23 +260,25 @@ function adaptLiveBrief(raw: Record<string, any>, intake: IntakePayload, simulat
   // If backend already returns full BriefPayload shape, normalize edge fields and merge safely
   if (raw.recommended_pathway && raw.visual_graph_diff) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rawEdges = Array.isArray(raw.recommended_pathway.edges) ? raw.recommended_pathway.edges : [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const normEdges = rawEdges.map((e: any, idx: number) => ({
-      hop: e.hop ?? e.hop_sequence ?? idx + 1,
-      source_id: e.source_id ?? e.source_provider_id ?? '',
-      source_label: e.source_label ?? e.source_provider_name ?? e.source_provider_id ?? '',
-      target_id: e.target_id ?? e.target_provider_id ?? '',
-      target_label:
-        e.target_label ??
-        (e.target_provider_name ? `${e.target_provider_name} (${e.target_provider_id})` : e.target_provider_id ?? ''),
-      channel: e.channel ?? e.transmission_channel ?? 'ehr_electronic_portal',
-      wait_days: Math.round(e.wait_days ?? e.handoff_wait_days ?? 0),
-      reason: e.reason ?? e.handoff_reason ?? e.target_role ?? 'Direct EHR e-referral',
-      distance_km: e.distance_km != null ? Number(Number(e.distance_km).toFixed(1)) : undefined,
-      target_lat: e.target_lat != null ? Number(e.target_lat) : undefined,
-      target_lon: e.target_lon != null ? Number(e.target_lon) : undefined,
-    }));
+    const normEdgesList = (arr: any[]) =>
+      (Array.isArray(arr) ? arr : []).map((e, idx) => ({
+        hop: e.hop ?? e.hop_sequence ?? idx + 1,
+        source_id: e.source_id ?? e.source_provider_id ?? '',
+        source_label: e.source_label ?? e.source_provider_name ?? e.source_provider_id ?? '',
+        target_id: e.target_id ?? e.target_provider_id ?? '',
+        target_label:
+          e.target_label ??
+          (e.target_provider_name ? `${e.target_provider_name} (${e.target_provider_id})` : e.target_provider_id ?? ''),
+        channel: e.channel ?? e.transmission_channel ?? 'ehr_electronic_portal',
+        wait_days: Math.round(e.wait_days ?? e.handoff_wait_days ?? 0),
+        reason: e.reason ?? e.handoff_reason ?? e.target_role ?? 'Direct EHR e-referral',
+        is_bounce: Boolean(e.is_bounce ?? String(e.handoff_reason ?? '').toLowerCase().includes('bounce')),
+        distance_km: e.distance_km != null ? Number(Number(e.distance_km).toFixed(1)) : undefined,
+        target_lat: e.target_lat != null ? Number(e.target_lat) : undefined,
+        target_lon: e.target_lon != null ? Number(e.target_lon) : undefined,
+      }));
+    const normEdges = normEdgesList(raw.recommended_pathway.edges);
+    const normAvoidedEdges = normEdgesList(raw.avoided_bounce_chain?.edges);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const normDiffHops = (arr: any[]) =>
       (Array.isArray(arr) ? arr : []).map((h, idx) => ({
@@ -297,6 +299,11 @@ function adaptLiveBrief(raw: Record<string, any>, intake: IntakePayload, simulat
         ...base.recommended_pathway,
         ...raw.recommended_pathway,
         edges: normEdges.length > 0 ? normEdges : base.recommended_pathway.edges,
+      },
+      avoided_bounce_chain: {
+        ...base.avoided_bounce_chain,
+        ...raw.avoided_bounce_chain,
+        edges: normAvoidedEdges.length > 0 ? normAvoidedEdges : base.avoided_bounce_chain.edges,
       },
       visual_graph_diff: {
         breached_path: {
