@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>First Milestones — Coordinator Triage Workbench (MS)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #dde3ec;
+      --text: #162032;
+      --muted: #5b687d;
+      --primary: #1a56db;
+      --primary-soft: #ebf2ff;
+      --danger: #c81e1e;
+      --danger-soft: #fde8e8;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --ok: #046c4e;
+      --ok-soft: #def7ec;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--primary);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 17px; font-weight: 600; }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      color: #e2e8f0;
+    }
+    .pill.synth { background: #334155; color: #fcd34d; }
+    .layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      padding: 18px 24px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+    .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .check-chip {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 500;
+      background: var(--bg); padding: 7px 9px; border-radius: 6px; border: 1px solid var(--border);
+    }
+    .check-chip input { width: auto; }
+    button.primary {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: #1444b3; }
+    .alert-age {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: var(--warn-soft);
+      border-left: 4px solid var(--warn);
+      font-size: 12px;
+      color: #78350f;
+    }
+    .main-col { display: flex; flex-direction: column; gap: 16px; }
+    .clock-banner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .clock-box {
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .clock-box.bad { border-left: 5px solid var(--danger); }
+    .clock-box.good { border-left: 5px solid var(--ok); }
+    .clock-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .clock-days { font-size: 26px; font-weight: 700; }
+    .bad .clock-days { color: var(--danger); }
+    .good .clock-days { color: var(--ok); }
+    .bar-track {
+      height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; position: relative;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-fill.bad { width: 100%; background: var(--danger); }
+    .bar-fill.good { width: 58%; background: var(--ok); }
+    .hop-flow {
+      display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 6px 0;
+    }
+    .hop-node {
+      flex: 1; min-width: 155px;
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      background: #fafbfd; position: relative;
+    }
+    .hop-node.bounce { background: var(--danger-soft); border-color: #f8b4b4; }
+    .hop-node.safe { background: var(--ok-soft); border-color: #84e1bc; }
+    .hop-title { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .hop-meta { font-size: 11px; color: var(--muted); }
+    .badge {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      padding: 2px 6px; border-radius: 4px; margin-top: 6px;
+    }
+    .badge.fax { background: var(--danger-soft); color: var(--danger); }
+    .badge.ehr { background: var(--ok-soft); color: var(--ok); }
+    .arrow { display: flex; align-items: center; font-weight: 700; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .tab-btn {
+      background: none; border: none; padding: 8px 12px; font-size: 13px; font-weight: 600;
+      color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-panel { display: none; font-size: 13px; }
+    .tab-panel.active { display: block; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat-tile { background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+    .stat-tile .val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .note-box {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .lang-card {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 13px;
+    }
+    .lang-card h4 { font-size: 12px; color: var(--primary); margin-bottom: 6px; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>First Milestones · IDEA Part C Triage Workbench</h1>
+      <span class="pill">State: Mississippi (MS · FIPS 28)</span>
+      <span class="pill">Track 1: Today's Toddler Referral</span>
+    </div>
+    <span class="pill synth">100% Synthetic Providers &amp; Referral Logs · Real ACS Tracts</span>
+  </header>
+
+  <div class="layout">
+    <!-- Left Sidebar: Incoming Referral -->
+    <aside class="card">
+      <h2>Incoming Referral</h2>
+      <div class="form-group">
+        <label>Child Home Census Tract (GEOID)</label>
+        <input id="tract" value="28133950200 (Sunflower / Delta)" />
+      </div>
+      <div class="form-group">
+        <label>Child Age (Months — Part C cliff at 36m)</label>
+        <input id="age" type="number" value="22" min="0" max="35" />
+      </div>
+      <div class="form-group">
+        <label>Primary Developmental Concern</label>
+        <select id="concern">
+          <option>Expressive Speech/Language</option>
+          <option selected>Social-Communication / Autism Screen</option>
+          <option>Motor Milestone Delay</option>
+          <option>Feeding &amp; Sensory</option>
+        </select>
+      </div>
+      <div class="checks">
+        <label class="check-chip"><input type="checkbox" checked /> Medicaid</label>
+        <label class="check-chip"><input type="checkbox" checked /> Spanish Bilingual</label>
+        <label class="check-chip"><input type="checkbox" checked /> Zero-Vehicle</label>
+        <label class="check-chip"><input type="checkbox" checked /> Part C Enrolled</label>
+      </div>
+      <button class="primary" onclick="runRoute()">Find &le;45-Day Graph Pathway</button>
+
+      <div class="alert-age" id="ageAlert">
+        <strong>Triage Note:</strong> Child is <strong>22 months</strong> (14 months before 36m Part C aging-out cliff). Zero-vehicle household detected — distance guardrail active.
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-col">
+      <!-- 45-Day Clock Comparison -->
+      <section class="clock-banner">
+        <div class="clock-box bad">
+          <div class="clock-top">
+            <strong>Historical Baseline (CHAIN-MS-003 · 4 Hops)</strong>
+            <span class="clock-days">73 Days</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill bad"></div></div>
+          <p style="font-size:12px;color:var(--danger);margin-top:6px;">Breaches 45-day IDEA Part C limit by +28 days (paper_fax + bilingual bounce)</p>
+        </div>
+        <div class="clock-box good">
+          <div class="clock-top">
+            <strong>Graph-Routed Pathway (Recommended · 3 Hops)</strong>
+            <span class="clock-days">26 Days</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill good"></div></div>
+          <p style="font-size:12px;color:var(--ok);margin-top:6px;">Clears 45-day clock with 19 days buffer · 100% ehr_electronic_portal</p>
+        </div>
+      </section>
+
+      <!-- Multi-hop Comparison -->
+      <section class="card">
+        <h2>Multi-Hop Referral Path Comparison (ISO GQL -{2,4}-&gt; Correlated on case_chain_id)</h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:6px;"><strong>Avoided Bounce Path (73d):</strong></p>
+        <div class="hop-flow">
+          <div class="hop-node">
+            <div class="hop-title">1. SYN-PROV-MS-003</div>
+            <div class="hop-meta">Screening Clinic<br/>Wait: 14d</div>
+            <span class="badge fax">paper_fax</span>
+          </div>
+          <div class="arrow">&rarr;</div>
+          <div class="hop-node">
+            <div class="hop-title">2. SYN-PROV-MS-011</div>
+            <div class="hop-meta">Intake Coordinator<br/>Wait: 23d</div>
+            <span class="badge fax">paper_fax</span>
+          </div>
+          <div class="arrow">&rarr;</div>
+          <div class="hop-node bounce">
+            <div class="hop-title">3. SYN-PROV-MS-015</div>
+            <div class="hop-meta">Eval Hub BOUNCE (Bilingual Unavailable)<br/>Wait: 22d</div>
+            <span class="badge fax">paper_fax</span>
+          </div>
+          <div class="arrow">&rarr;</div>
+          <div class="hop-node">
+            <div class="hop-title">4. SYN-PROV-MS-028</div>
+            <div class="hop-meta">Therapy Vendor<br/>Wait: 14d</div>
+            <span class="badge ehr">ehr_electronic_portal</span>
+          </div>
+        </div>
+
+        <p style="font-size:12px;color:var(--ok);margin:12px 0 6px;"><strong>Recommended &le;45-Day Route (26d):</strong></p>
+        <div class="hop-flow">
+          <div class="hop-node safe">
+            <div class="hop-title">1. Screening Clinic</div>
+            <div class="hop-meta">Direct Electronic Packet<br/>Wait: 6d · Medicaid &amp; Bilingual Pre-Checked</div>
+            <span class="badge ehr">ehr_electronic_portal</span>
+          </div>
+          <div class="arrow">&rarr;</div>
+          <div class="hop-node safe">
+            <div class="hop-title">2. Bilingual Eval Hub</div>
+            <div class="hop-meta">Part C Enrolled · Medicaid OK<br/>Wait: 11d · 9.4 km from tract</div>
+            <span class="badge ehr">ehr_electronic_portal</span>
+          </div>
+          <div class="arrow">&rarr;</div>
+          <div class="hop-node safe">
+            <div class="hop-title">3. Active Therapy Vendor</div>
+            <div class="hop-meta">Initial IFSP + Speech/Autism Slot<br/>Wait: 9d · Total: 26d &le; 45d</div>
+            <span class="badge ehr">ehr_electronic_portal</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabs: Bottleneck, Equity Audit, Caregiver Note -->
+      <section class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="openTab(event,'tab-hub')">Bounce Hub &amp; Counterfactual</button>
+          <button class="tab-btn" onclick="openTab(event,'tab-equity')">Post-Output Equity Audit</button>
+          <button class="tab-btn" onclick="openTab(event,'tab-note')">Caregiver Action Note (EN / ES)</button>
+        </div>
+
+        <div id="tab-hub" class="tab-panel active">
+          <div class="grid-3">
+            <div class="stat-tile">
+              <div style="font-size:12px;color:var(--muted);">Top MS Fax/Bounce Hubs</div>
+              <div class="val">MS-015 / MS-016</div>
+              <div style="font-size:11px;color:var(--muted);">7 breached chains each · 100% paper_fax</div>
+            </div>
+            <div class="stat-tile">
+              <div style="font-size:12px;color:var(--muted);">4-Hop Breaches in MS</div>
+              <div class="val" style="color:var(--danger);">26 / 26 (100%)</div>
+              <div style="font-size:11px;color:var(--muted);">Avg 72.8 days vs 20.4d (2-hop)</div>
+            </div>
+            <div class="stat-tile">
+              <div style="font-size:12px;color:var(--muted);">Counterfactual: Upgrade Fax &rarr; EHR</div>
+              <div class="val" style="color:var(--ok);">Eliminates Bounce</div>
+              <div style="font-size:11px;color:var(--muted);">Saves ~34–40 child-days per chain</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-equity" class="tab-panel">
+          <p style="margin-bottom:8px;"><strong>Equity Audit Rule:</strong> <code>audit_*</code> columns were excluded from routing and joined post-output on <code>child_home_tract_geoid = 28133950200</code>.</p>
+          <div class="grid-3">
+            <div class="stat-tile">
+              <div style="font-size:12px;color:var(--muted);">Upper/Central Delta Timely IFSP</div>
+              <div class="val">52.5% – 53.3%</div>
+              <div style="font-size:11px;color:var(--muted);">vs 65.8% in Hinds County</div>
+            </div>
+            <div class="stat-tile">
+              <div style="font-size:12px;color:var(--muted);">NSCH Non-English &lt;100% FPL</div>
+              <div class="val">12.3% Screened</div>
+              <div style="font-size:11px;color:var(--muted);">Statewide stratum only (not tract-level)</div>
+            </div>
+            <div class="stat-tile">
+              <div style="font-size:12px;color:var(--muted);">Zero-Vehicle Guardrail</div>
+              <div class="val" style="color:var(--ok);">9.4 km / Tele-Eval OK</div>
+              <div style="font-size:11px;color:var(--muted);">Avoids 60km+ rural travel burden</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-note" class="tab-panel">
+          <div class="note-box">
+            <div class="lang-card">
+              <h4>English · Caregiver Action Note</h4>
+              <p>Your child's developmental evaluation referral has been sent electronically. Your evaluation is scheduled within <strong>17 days</strong> (well inside the 45-day guarantee), with a Spanish-speaking specialist who accepts Medicaid. You do not need to fax any forms.</p>
+            </div>
+            <div class="lang-card">
+              <h4>Español · Nota para la Familia</h4>
+              <p>La referencia para la evaluación del desarrollo de su hijo(a) se envió de forma electrónica. Su cita será dentro de <strong>17 días</strong> (dentro del plazo legal de 45 días), con un especialista bilingüe que acepta Medicaid. No necesita enviar documentos por fax.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function openTab(evt, id) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      evt.target.classList.add('active');
+    }
+    function runRoute() {
+      const age = parseInt(document.getElementById('age').value || '22', 10);
+      const alertBox = document.getElementById('ageAlert');
+      if (age >= 33) {
+        alertBox.innerHTML = '<strong>URGENT AGING-OUT ALERT:</strong> Child is <strong>' + age + ' months</strong> (' + (36 - age) + ' months before Part C ends at 36m). Fast-track electronic route prioritized.';
+      } else {
+        alertBox.innerHTML = '<strong>Triage Note:</strong> Child is <strong>' + age + ' months</strong> (' + (36 - age) + ' months before 36m Part C aging-out cliff). Zero-vehicle guardrail active.';
+      }
+    }
+  </script>
+</body>
+</html>
