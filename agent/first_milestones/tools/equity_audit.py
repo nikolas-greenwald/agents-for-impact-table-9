@@ -39,14 +39,15 @@ def run_post_output_equity_audit(
     bq = get_bq_graph_client(cfg)
     
     audit_sql = f"""
-    WITH episodes AS (
+    WITH episode_aggregates AS (
       SELECT
         case_chain_id,
-        child_home_tract_geoid,
-        total_delay_days,
-        breached_45_day_mandate
+        ANY_VALUE(child_home_tract_geoid) as child_home_tract_geoid,
+        SUM(handoff_wait_days) as total_delay_days,
+        (SUM(handoff_wait_days) > 45) as breached_45_day_mandate
       FROM `{cfg.project_id}.{cfg.dataset_id}.deidentified_part_c_referral_logs`
       WHERE state_code = '{state_code}'
+      GROUP BY case_chain_id
     ),
     joined AS (
       SELECT
@@ -56,12 +57,12 @@ def run_post_output_equity_audit(
         e.breached_45_day_mandate,
         d.poverty_rate,
         d.no_vehicle_rate,
-        d.audit_poverty_under5_rate,
-        d.audit_black_under5_share,
-        d.audit_hispanic_under5_share,
-        d.audit_white_under5_share,
-        d.audit_nonwhite_share
-      FROM episodes e
+        d.audit_black_share,
+        d.audit_hispanic_share,
+        d.audit_white_share,
+        d.audit_asian_share,
+        d.audit_indigenous_share
+      FROM episode_aggregates e
       JOIN `{cfg.project_id}.{cfg.dataset_id}.acs_under5_tract_demographics` d
         ON e.child_home_tract_geoid = d.census_tract_geoid
     )
@@ -71,10 +72,9 @@ def run_post_output_equity_audit(
       AVG(total_delay_days) as avg_delay_days,
       AVG(poverty_rate) as avg_poverty_rate,
       AVG(no_vehicle_rate) as avg_no_vehicle_rate,
-      AVG(audit_poverty_under5_rate) as avg_audit_poverty_under5,
-      AVG(audit_black_under5_share) as avg_black_under5_share,
-      AVG(audit_hispanic_under5_share) as avg_hispanic_under5_share,
-      AVG(audit_nonwhite_share) as avg_nonwhite_share
+      AVG(audit_black_share) as avg_black_share,
+      AVG(audit_hispanic_share) as avg_hispanic_share,
+      AVG(audit_white_share) as avg_white_share
     FROM joined
     GROUP BY breached_45_day_mandate
     """
@@ -98,10 +98,9 @@ def run_post_output_equity_audit(
                 "avg_delay_days": float(r.get("avg_delay_days") or 0.0),
                 "avg_poverty_rate": float(r.get("avg_poverty_rate") or 0.0),
                 "avg_no_vehicle_rate": float(r.get("avg_no_vehicle_rate") or 0.0),
-                "avg_audit_poverty_under5": float(r.get("avg_audit_poverty_under5") or 0.0),
-                "avg_black_under5_share": float(r.get("avg_black_under5_share") or 0.0),
-                "avg_hispanic_under5_share": float(r.get("avg_hispanic_under5_share") or 0.0),
-                "avg_nonwhite_share": float(r.get("avg_nonwhite_share") or 0.0)
+                "avg_black_share": float(r.get("avg_black_share") or 0.0),
+                "avg_hispanic_share": float(r.get("avg_hispanic_share") or 0.0),
+                "avg_white_share": float(r.get("avg_white_share") or 0.0)
             }
         else:
             compliant_data = {
@@ -109,10 +108,9 @@ def run_post_output_equity_audit(
                 "avg_delay_days": float(r.get("avg_delay_days") or 0.0),
                 "avg_poverty_rate": float(r.get("avg_poverty_rate") or 0.0),
                 "avg_no_vehicle_rate": float(r.get("avg_no_vehicle_rate") or 0.0),
-                "avg_audit_poverty_under5": float(r.get("avg_audit_poverty_under5") or 0.0),
-                "avg_black_under5_share": float(r.get("avg_black_under5_share") or 0.0),
-                "avg_hispanic_under5_share": float(r.get("avg_hispanic_under5_share") or 0.0),
-                "avg_nonwhite_share": float(r.get("avg_nonwhite_share") or 0.0)
+                "avg_black_share": float(r.get("avg_black_share") or 0.0),
+                "avg_hispanic_share": float(r.get("avg_hispanic_share") or 0.0),
+                "avg_white_share": float(r.get("avg_white_share") or 0.0)
             }
 
     if not breached_data or not compliant_data:
@@ -124,7 +122,7 @@ def run_post_output_equity_audit(
     # Construct disparity metrics
     pov_ratio = round(breached_data["avg_poverty_rate"] / max(0.01, compliant_data["avg_poverty_rate"]), 2)
     veh_ratio = round(breached_data["avg_no_vehicle_rate"] / max(0.01, compliant_data["avg_no_vehicle_rate"]), 2)
-    nonwhite_ratio = round(breached_data["avg_nonwhite_share"] / max(0.01, compliant_data["avg_nonwhite_share"]), 2)
+    black_ratio = round(breached_data["avg_black_share"] / max(0.01, compliant_data["avg_black_share"]), 2)
     
     metrics: List[CohortDisparityMetric] = [
         CohortDisparityMetric(
@@ -142,18 +140,18 @@ def run_post_output_equity_audit(
             interpretation=f"Zero-vehicle households are {veh_ratio}x more prevalent in tracts subject to multi-hop bounce breaches."
         ),
         CohortDisparityMetric(
-            metric_name="audit_poverty_under5_rate",
-            breached_cohort_avg=round(breached_data["avg_audit_poverty_under5"] * 100.0, 1),
-            compliant_cohort_avg=round(compliant_data["avg_audit_poverty_under5"] * 100.0, 1),
-            disparity_ratio=round(breached_data["avg_audit_poverty_under5"] / max(0.01, compliant_data["avg_audit_poverty_under5"]), 2),
-            interpretation="Infant/toddler under-5 poverty rate is more than double in persistent breach tracts."
+            metric_name="audit_black_share",
+            breached_cohort_avg=round(breached_data["avg_black_share"] * 100.0, 1),
+            compliant_cohort_avg=round(compliant_data["avg_black_share"] * 100.0, 1),
+            disparity_ratio=black_ratio,
+            interpretation=f"Black population share is {black_ratio}x higher in tracts subject to persistent Part C referral delays."
         ),
         CohortDisparityMetric(
-            metric_name="audit_nonwhite_share",
-            breached_cohort_avg=round(breached_data["avg_nonwhite_share"] * 100.0, 1),
-            compliant_cohort_avg=round(compliant_data["avg_nonwhite_share"] * 100.0, 1),
-            disparity_ratio=nonwhite_ratio,
-            interpretation=f"Nonwhite children represent {round(breached_data['avg_nonwhite_share']*100, 1)}% of breached tracts vs {round(compliant_data['avg_nonwhite_share']*100, 1)}% of timely tracts ({nonwhite_ratio}x disparity)."
+            metric_name="audit_hispanic_share",
+            breached_cohort_avg=round(breached_data["avg_hispanic_share"] * 100.0, 1),
+            compliant_cohort_avg=round(compliant_data["avg_hispanic_share"] * 100.0, 1),
+            disparity_ratio=round(breached_data["avg_hispanic_share"] / max(0.01, compliant_data["avg_hispanic_share"]), 2),
+            interpretation="Hispanic representation across breach vs compliant cohorts."
         )
     ]
     
