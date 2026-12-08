@@ -899,14 +899,14 @@ export default function TriageWorkspace({
                 <div className="space-y-2">
                   <div className="font-bold text-slate-700 uppercase text-[11px]">Route Stops</div>
                   {brief.recommended_pathway.edges.map((h) => (
-                    <div key={h.hop} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between items-center">
+                    <div key={h.hop} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between items-center gap-2">
                       <div>
                         <div className="font-bold text-slate-900">
-                          {h.hop}. {h.target_id}
+                          {h.hop}. {h.target_label}
                         </div>
                         <div className="text-slate-600">{h.reason}</div>
                       </div>
-                      <Badge variant="secondary">{h.wait_days}d</Badge>
+                      <Badge variant="secondary" className="shrink-0">{h.wait_days}d</Badge>
                     </div>
                   ))}
                 </div>

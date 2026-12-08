@@ -32,7 +32,7 @@ export function buildMockBrief(intake: IntakePayload, simulateFix = false): Stru
       source_id: intake.source_provider_id === 'DIRECT' ? 'FAMILY-INTAKE' : intake.source_provider_id,
       source_label: intake.source_provider_id === 'DIRECT' ? 'Direct Intake' : `${intake.source_provider_id} Clinic [Synthetic]`,
       target_id: 'SYN-PROV-MS-004',
-      target_label: 'SYN-PROV-MS-004 EHR Desk [Synthetic]',
+      target_label: 'Delta Electronic Intake Desk (SYN-PROV-MS-004) [Synthetic]',
       channel: 'ehr_electronic_portal',
       wait_days: 6,
       reason: 'Initial Developmental Screen Referral',
@@ -40,9 +40,9 @@ export function buildMockBrief(intake: IntakePayload, simulateFix = false): Stru
     {
       hop: 2,
       source_id: 'SYN-PROV-MS-004',
-      source_label: 'SYN-PROV-MS-004 EHR Desk [Synthetic]',
+      source_label: 'Delta Electronic Intake Desk (SYN-PROV-MS-004) [Synthetic]',
       target_id: 'SYN-PROV-MS-018',
-      target_label: 'SYN-PROV-MS-018 Bilingual Eval [Synthetic]',
+      target_label: 'Delta Bilingual Evaluation Hub (SYN-PROV-MS-018) [Synthetic]',
       channel: 'ehr_electronic_portal',
       wait_days: 11,
       reason: 'Multidisciplinary Evaluation Assignment',
@@ -50,9 +50,9 @@ export function buildMockBrief(intake: IntakePayload, simulateFix = false): Stru
     {
       hop: 3,
       source_id: 'SYN-PROV-MS-018',
-      source_label: 'SYN-PROV-MS-018 Bilingual Eval [Synthetic]',
+      source_label: 'Delta Bilingual Evaluation Hub (SYN-PROV-MS-018) [Synthetic]',
       target_id: 'SYN-PROV-MS-027',
-      target_label: 'SYN-PROV-MS-027 Therapy Vendor [Synthetic]',
+      target_label: 'Delta Speech & Autism Therapy (SYN-PROV-MS-027) [Synthetic]',
       channel: 'ehr_electronic_portal',
       wait_days: 9,
       reason: 'Post-Evaluation IFSP Therapy Authorization',
@@ -251,6 +251,80 @@ export async function checkBackendHealth(): Promise<boolean> {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function adaptLiveBrief(raw: Record<string, any>, intake: IntakePayload, simulateFix: boolean): StructuredBrief {
+  const base = buildMockBrief(intake, simulateFix);
+
+  // If backend already returns full BriefPayload shape, merge safely
+  if (raw.recommended_pathway && raw.visual_graph_diff) {
+    return { ...base, ...raw };
+  }
+
+  // Adapt origin/adk server.py -> CompliantPathwaysResult
+  const cp = raw.compliant_pathways;
+  if (cp?.recommended_pathway?.hops) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const hops = cp.recommended_pathway.hops.map((h: any) => ({
+      hop: h.hop_number,
+      source_id: h.from_provider_id,
+      source_label: h.from_provider_name,
+      target_id: h.to_provider_id,
+      target_label: `${h.to_provider_name} (${h.to_provider_id})`,
+      channel: h.transmission_method,
+      wait_days: Math.round(h.estimated_wait_days),
+      reason: h.to_role,
+    }));
+    const totalDays = Math.round(cp.recommended_pathway.total_estimated_days);
+    const maxDist = Math.max(
+      base.recommended_pathway.distance_km,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ...cp.recommended_pathway.hops.map((h: any) => Number(h.distance_km || 0))
+    );
+    base.recommended_pathway = {
+      ...base.recommended_pathway,
+      edges: hops,
+      total_days: totalDays,
+      margin_days: Math.max(0, 45 - totalDays),
+      distance_km: Number(maxDist.toFixed(1)),
+      aging_out_critical: Boolean(cp.age_out_triage?.triage_level === 'CRITICAL'),
+      days_until_age_out: cp.age_out_triage?.days_to_36_months ?? base.recommended_pathway.days_until_age_out,
+    };
+    base.visual_graph_diff.compliant_path = {
+      color: 'green',
+      label: 'Recommended Live ADK Route',
+      total_days: totalDays,
+      hops,
+    };
+  }
+
+  // Adapt CounterfactualSimulationResult
+  const cf = raw.counterfactual_simulation;
+  if (cf) {
+    base.bounce_hub_diagnosis.counterfactual = {
+      intervention: cf.intervention_type || 'Upgrade paper_fax -> EHR',
+      cases_brought_under_45d: cf.chains_converted_to_compliant ?? 18,
+      total_breached_chains: cf.initial_breached_chains ?? 26,
+      total_child_days_saved: Math.round(cf.total_child_days_saved ?? 612),
+    };
+  }
+
+  // Adapt BounceDiagnosisResult
+  const bd = raw.bounce_diagnosis;
+  if (bd) {
+    base.bounce_hub_diagnosis.hub_id = bd.provider_id || base.bounce_hub_diagnosis.hub_id;
+    base.bounce_hub_diagnosis.flat_internal_wait_days = bd.reported_internal_wait_days ?? 5;
+    base.bounce_hub_diagnosis.summary = bd.paradox_explanation || base.bounce_hub_diagnosis.summary;
+  }
+
+  // Adapt EquityAuditResult
+  const ea = raw.equity_audit;
+  if (ea?.key_equity_finding) {
+    base.equity_audit.audit_summary = ea.key_equity_finding;
+  }
+
+  return base;
+}
+
 export async function sendChatToAgent(
   sessionId: string,
   message: string,
@@ -262,13 +336,25 @@ export async function sendChatToAgent(
     const res = await fetch(`${base}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: sessionId, user_id: 'ms-coordinator', message }),
-      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({
+        session_id: sessionId,
+        message,
+        tract_geoid: intake.home_tract_geoid,
+        child_age_months: intake.child_age_months,
+        requires_medicaid: intake.requires_medicaid,
+        requires_bilingual: intake.requires_bilingual,
+        has_vehicle: intake.has_vehicle,
+      }),
+      signal: AbortSignal.timeout(15000),
     });
     if (res.ok) {
       const data = await res.json();
-      if (data?.structured_brief) {
-        return { ...data, source: 'live_adk' };
+      if (data?.assistant_markdown) {
+        return {
+          assistant_markdown: data.assistant_markdown,
+          structured_brief: adaptLiveBrief(data.structured_brief || {}, intake, simulateFix),
+          source: 'live_adk',
+        };
       }
     }
   } catch {
