@@ -22,16 +22,16 @@ gcloud run deploy first-milestones-agent \
 AGENT_URL="$(gcloud run services describe first-milestones-agent --project "${PROJECT_ID}" --region "${REGION}" --format='value(status.url)')"
 echo "    Agent URL: ${AGENT_URL}"
 
-IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/first-milestones-ui:latest"
-echo "==> 2/3 Building first-milestones-ui image (${IMAGE})..."
+IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/hopscotch-health:latest"
+echo "==> 2/3 Building hopscotch-health image (${IMAGE})..."
 gcloud builds submit ./frontend \
   --project "${PROJECT_ID}" \
   --config ./frontend/cloudbuild.yaml \
   --substitutions "_IMAGE=${IMAGE},_API_BASE_URL=${AGENT_URL},_MAPS_API_KEY=${MAPS_KEY}" \
   --quiet
 
-echo "==> 3/3 Deploying first-milestones-ui to Cloud Run..."
-gcloud run deploy first-milestones-ui \
+echo "==> 3/3 Deploying hopscotch-health to Cloud Run..."
+gcloud run deploy hopscotch-health \
   --project "${PROJECT_ID}" \
   --image "${IMAGE}" \
   --region "${REGION}" \
@@ -39,7 +39,7 @@ gcloud run deploy first-milestones-ui \
   --port 8080 \
   --quiet
 
-UI_URL="$(gcloud run services describe first-milestones-ui --project "${PROJECT_ID}" --region "${REGION}" --format='value(status.url)')"
+UI_URL="$(gcloud run services describe hopscotch-health --project "${PROJECT_ID}" --region "${REGION}" --format='value(status.url)')"
 echo "✅ Deployed:"
 echo "   Agent: ${AGENT_URL}"
 echo "   UI:    ${UI_URL}"

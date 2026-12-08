@@ -263,11 +263,11 @@ export default function StatusView({ onBack }: { onBack: () => void }) {
               <Badge variant="outline" className="text-[10px]">Next.js 16 · Port 8080</Badge>
             </div>
             <div>
-              Service: <code>first-milestones-ui</code> · Region: <code>us-central1</code>
+              Service: <code>hopscotch-health</code> · Region: <code>us-central1</code>
             </div>
             <div>
               Origin:{' '}
-              <code>{typeof window !== 'undefined' ? window.location.origin : 'https://first-milestones-ui-qpkluuld7q-uc.a.run.app'}</code>
+              <code>{typeof window !== 'undefined' ? window.location.origin : 'https://hopscotch-health-qpkluuld7q-uc.a.run.app'}</code>
             </div>
             <div>
               API Target: <code>{process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080'}</code>

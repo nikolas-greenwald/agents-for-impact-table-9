@@ -53,7 +53,7 @@ jobs:
 
       - name: Build Frontend Docker Image (Cloud Build)
         run: |
-          IMAGE="${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT }}/cloud-run-source-deploy/first-milestones-ui:latest"
+          IMAGE="${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT }}/cloud-run-source-deploy/hopscotch-health:latest"
           gcloud builds submit ./frontend \
             --project "${{ env.GCP_PROJECT }}" \
             --config ./frontend/cloudbuild.yaml \
@@ -62,8 +62,8 @@ jobs:
 
       - name: Deploy Frontend to Cloud Run
         run: |
-          IMAGE="${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT }}/cloud-run-source-deploy/first-milestones-ui:latest"
-          gcloud run deploy first-milestones-ui \
+          IMAGE="${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT }}/cloud-run-source-deploy/hopscotch-health:latest"
+          gcloud run deploy hopscotch-health \
             --project "${{ env.GCP_PROJECT }}" \
             --image "${IMAGE}" \
             --region "${{ env.GCP_REGION }}" \
