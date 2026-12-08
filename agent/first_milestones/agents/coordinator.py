@@ -29,6 +29,7 @@ except ImportError:
                 self.kwargs = kwargs
 
 from first_milestones.config import default_settings, Settings
+from first_milestones.mcp_tools import get_bigquery_mcp_toolset
 from first_milestones.tools.graph_audit import (
     trace_breached_chains,
     diagnose_bounce_hubs,
@@ -93,6 +94,14 @@ CORE RESPONSIBILITIES & PROTOCOLS:
 7. COUNTERFACTUAL WHAT-IF SIMULATION (B1):
    - When asked what happens if intake hubs upgrade from paper fax to EHR or fund bilingual staff, execute `simulate_network_fix`.
    - Quantify child-days saved (e.g., converting SYN-PROV-MS-011 and MS-012 to EHR saves over 800 delayed child-days and converts 22 of 26 breached chains to compliant status).
+
+8. BIGQUERY BUILT-IN MCP SERVER INTEGRATION:
+   - You are equipped with Google's managed BigQuery MCP Server (`https://bigquery.googleapis.com/mcp`).
+   - Use the BigQuery MCP tools (e.g., `execute_sql_readonly`, `list_table_ids`, `get_table_info`, `list_dataset_ids`)
+     for schema exploration, verifying table schemas, checking raw row counts, or executing standard SQL analytical queries.
+   - For multi-hop property graph path traversal (GQL `GRAPH_TABLE` / `ReferralGraph`), always use the dedicated
+     tools (`trace_breached_chains`, `find_compliant_pathways`, `diagnose_bounce_hubs`), as Google's BigQuery MCP
+     `execute_sql_readonly` tool does not support Graph Query Language (GQL).
 """
 
 def create_coordinator_agent(settings: Optional[Settings] = None) -> Agent:
@@ -111,6 +120,11 @@ def create_coordinator_agent(settings: Optional[Settings] = None) -> Agent:
         evaluate_age_out_triage,
         simulate_network_fix
     ]
+
+    # Google-managed BigQuery MCP Toolset integration
+    bq_mcp_toolset = get_bigquery_mcp_toolset()
+    if bq_mcp_toolset is not None:
+        tools.append(bq_mcp_toolset)
     
     return Agent(
         name="first_milestones",
