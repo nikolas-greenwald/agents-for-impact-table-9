@@ -18,7 +18,11 @@ export const metadata: Metadata = {
   description: "Early Intervention & Developmental Screening Triage Assistant",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"

@@ -262,7 +262,16 @@ export async function sendChatToAgent(
     const res = await fetch(`${base}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: sessionId, user_id: 'ms-coordinator', message }),
+      body: JSON.stringify({
+        session_id: sessionId,
+        user_id: 'ms-coordinator',
+        message,
+        tract_geoid: intake.home_tract_geoid,
+        child_age_months: intake.child_age_months,
+        requires_medicaid: intake.requires_medicaid,
+        requires_bilingual: intake.requires_bilingual,
+        has_vehicle: intake.has_vehicle,
+      }),
       signal: AbortSignal.timeout(5000),
     });
     if (res.ok) {
