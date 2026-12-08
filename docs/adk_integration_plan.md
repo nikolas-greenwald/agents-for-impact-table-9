@@ -53,10 +53,26 @@ All three tool modules currently reference non-existent BigQuery columns or omit
 
 ## Phase 2 (P1): Fix ADK, MCP, Graph Routing & Server Spec Violations
 
-### 2.1 Wire BigQuery Built-In Remote MCP Into `coordinator.py`
-* **File:** `agent/first_milestones/agents/coordinator.py`
-* *Bug:* `get_bigquery_mcp_toolset()` in `mcp_tools.py` is never imported or attached to `first_milestones_coordinator`.
-* *Fix:* Import `get_bigquery_mcp_toolset` from `first_milestones.mcp_tools`, instantiate it inside `create_coordinator_agent()`, and append it to `tools` when non-`None`.
+### 2.1 Wire BigQuery Built-In Remote MCP + Architectural `audit_*` Firewall
+* **Files:** `agent/first_milestones/agents/coordinator.py`, `agent/first_milestones/agents/equity_auditor.py`, `agent/first_milestones/mcp_tools.py`
+* *Bug:* `get_bigquery_mcp_toolset()` in `mcp_tools.py` is never imported or attached. Furthermore, exposing raw BigQuery `execute_sql` directly to the routing coordinator would allow the LLM to query `audit_*` columns from `acs_under5_tract_demographics` during routing (reducing the `audit_*` firewall to a soft prompt rule).
+* *Fix (Defense-in-Depth Firewall):*
+  1. **Routing-Safe BigQuery View (`v_acs_routing_safe`):** Create a view excluding all `audit_*` columns and point `pathway_router.py` (and any root-level lookup) exclusively to it:
+     ```sql
+     CREATE OR REPLACE VIEW `a4i_early_intervention.v_acs_routing_safe` AS
+     SELECT * EXCEPT (
+       audit_black_share,
+       audit_hispanic_share,
+       audit_asian_share,
+       audit_indigenous_share,
+       audit_white_share
+     )
+     FROM `a4i_early_intervention.acs_under5_tract_demographics`;
+     ```
+     Only `equity_audit.py` (inside `EquityAndBriefAgent`) queries the base `acs_under5_tract_demographics` table.
+  2. **Scope Remote MCP + ADK `before_tool_callback` Guardrail:**
+     - Attach `get_bigquery_mcp_toolset()` to `EquityAndBriefAgent` (post-output only) **or**, if attached to `first_milestones_coordinator` for ad-hoc NSCH/OSEP lookups, add a deterministic ADK `before_tool_callback` that **hard-rejects any `execute_sql` call** referencing `audit_` or `SELECT *` against `acs_under5_tract_demographics` before it reaches BigQuery.
+     - *(Production note for pitch deck: enforce at the IAM layer via BigQuery Column-Level Access Control / Policy Tags or an Authorized View with separate Routing vs. Equity-Audit service accounts.)*
 * **System Prompt Grounding Fix (lines 60–62 & 95):**
   - Remove hardcoded fictional name `"Pine Belt Regional Intake Center"` and hardcoded `"4.1 days"` for `SYN-PROV-MS-012` (real MS data: `Jackson Regional Part C Intake & Service Coordination Desk #12 [Synthetic]`, `median_internal_wait_days = 6`). Instruct the agent to always report exact values returned by tools rather than memorized prompt constants.
   - Ensure prompt tone is strictly **human-in-the-loop decision support** (present ranked options & empirical estimates; never dictate policy or unilaterally block referrals).
@@ -96,4 +112,4 @@ All three tool modules currently reference non-existent BigQuery columns or omit
 - [ ] **Live BigQuery Tool Smoke Test:** Run `trace_breached_chains("MS")`, `diagnose_bounce_hubs("SYN-PROV-MS-012")`, `find_compliant_pathways("28049003500", 32, True, True, False)`, `run_post_output_equity_audit("MS")`, and `simulate_network_fix(["SYN-PROV-MS-011", "SYN-PROV-MS-012"])` against live `a4i_early_intervention` with zero `Unrecognized name` or `NameError` failures.
 - [ ] **MCP Verification:** Confirm `get_bigquery_mcp_toolset()` attaches cleanly to `first_milestones_coordinator` and executes a read-only lookup (`list_table_ids` or NSCH statewide query).
 - [ ] **ADK Runner & Server Test:** Run `pytest agent/test_suite.py` and verify `GET /healthz`, `POST /api/chat`, and `POST /api/chat/stream` return live Gemini markdown + populated `structured_brief` (zero hardcoded Magnolia/Pine Belt text).
-- [ ] **Rigor Check:** Confirm zero `audit_*` references in `pathway_router.py`, zero `limited_english_rate` filters, 100% `[Synthetic]` disclosures, and `hop_sequence = 1` initial age extraction.
+- [ ] **Rigor & `audit_*` Firewall Check:** Confirm `v_acs_routing_safe` exists and excludes all 5 `audit_*` columns, `pathway_router.py` reads only `v_acs_routing_safe`, any root-level MCP `execute_sql` call referencing `audit_` or `SELECT * FROM ...acs_under5_tract_demographics` is hard-rejected by `before_tool_callback` (or `execute_sql` is scoped exclusively to `EquityAndBriefAgent`), zero `limited_english_rate` filters exist, 100% `[Synthetic]` disclosures appear, and initial age is read from `hop_sequence = 1`.
