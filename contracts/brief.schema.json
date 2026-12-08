@@ -1,0 +1,200 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BriefPayload",
+  "description": "Canonical contract schema for 45-Day Pathway & Bottleneck Brief shared across ADK backend and external clients",
+  "type": "object",
+  "required": [
+    "provenance_banner",
+    "recommended_pathway",
+    "avoided_bounce_chain",
+    "visual_graph_diff",
+    "bounce_hub_diagnosis",
+    "packet_check",
+    "equity_audit",
+    "caregiver_note"
+  ],
+  "properties": {
+    "provenance_banner": {
+      "type": "string",
+      "description": "Mandatory statement explaining synthetic vs real data provenance"
+    },
+    "recommended_pathway": {
+      "type": "object",
+      "required": [
+        "nodes",
+        "edges",
+        "total_days",
+        "margin_days",
+        "aging_out_tier",
+        "aging_out_critical",
+        "child_age_months",
+        "distance_km",
+        "transport_status",
+        "mitigation_recommendation"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["provider_id", "synthetic_organization_name", "node_role"],
+            "properties": {
+              "provider_id": { "type": "string" },
+              "synthetic_organization_name": { "type": "string" },
+              "node_role": { "type": "string" },
+              "accepts_medicaid": { "type": "boolean" },
+              "bilingual_services_listed": { "type": "boolean" },
+              "part_c_vendor_enrolled": { "type": "boolean" },
+              "active_waitlist_count": { "type": "integer" },
+              "median_internal_wait_days": { "type": "number" },
+              "latitude": { "type": "number" },
+              "longitude": { "type": "number" }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["hop_sequence", "source_provider_id", "target_provider_id", "transmission_channel", "handoff_wait_days"],
+            "properties": {
+              "hop_sequence": { "type": "integer" },
+              "source_provider_id": { "type": "string" },
+              "target_provider_id": { "type": "string" },
+              "transmission_channel": { "type": "string" },
+              "handoff_wait_days": { "type": "number" },
+              "handoff_reason": { "type": "string" }
+            }
+          }
+        },
+        "total_days": { "type": "number" },
+        "margin_days": { "type": "number" },
+        "aging_out_tier": {
+          "type": "string",
+          "enum": ["NONE", "HIGH_RISK", "CRITICAL"]
+        },
+        "aging_out_critical": { "type": "boolean" },
+        "child_age_months": { "type": "integer" },
+        "distance_km": { "type": "number" },
+        "transport_status": {
+          "type": "string",
+          "enum": ["WITHIN_5KM_SOFT_LIMIT", "TRANSPORT_BARRIER_EXPANDED_SEARCH", "STANDARD_VEHICLE"]
+        },
+        "mitigation_recommendation": { "type": ["string", "null"] }
+      }
+    },
+    "avoided_bounce_chain": {
+      "type": "object",
+      "required": ["case_chain_id", "nodes", "edges", "total_days", "bounce_reason"],
+      "properties": {
+        "case_chain_id": { "type": "string" },
+        "nodes": {
+          "type": "array",
+          "items": { "$ref": "#/properties/recommended_pathway/properties/nodes/items" }
+        },
+        "edges": {
+          "type": "array",
+          "items": { "$ref": "#/properties/recommended_pathway/properties/edges/items" }
+        },
+        "total_days": { "type": "number" },
+        "bounce_reason": { "type": "string" }
+      }
+    },
+    "visual_graph_diff": {
+      "type": "object",
+      "required": ["breached_path", "compliant_path"],
+      "properties": {
+        "breached_path": {
+          "type": "object",
+          "required": ["color", "total_days", "hops"],
+          "properties": {
+            "color": { "type": "string", "enum": ["red"] },
+            "total_days": { "type": "number" },
+            "hops": { "type": "array" }
+          }
+        },
+        "compliant_path": {
+          "type": "object",
+          "required": ["color", "total_days", "hops"],
+          "properties": {
+            "color": { "type": "string", "enum": ["green"] },
+            "total_days": { "type": "number" },
+            "hops": { "type": "array" }
+          }
+        }
+      }
+    },
+    "bounce_hub_diagnosis": {
+      "type": "object",
+      "required": [
+        "hub_id",
+        "synthetic_organization_name",
+        "internal_wait_days",
+        "active_waitlist_count",
+        "routed_episodes",
+        "chains_3plus_hops",
+        "chains_over_45d",
+        "outbound_paper_fax_pct"
+      ],
+      "properties": {
+        "hub_id": { "type": "string" },
+        "synthetic_organization_name": { "type": "string" },
+        "internal_wait_days": { "type": "number" },
+        "active_waitlist_count": { "type": "integer" },
+        "routed_episodes": { "type": "integer" },
+        "chains_3plus_hops": { "type": "integer" },
+        "chains_over_45d": { "type": "integer" },
+        "outbound_paper_fax_pct": { "type": "number" },
+        "child_days_saved_if_fixed": { "type": ["number", "null"] },
+        "cases_brought_under_45d": { "type": ["integer", "null"] }
+      }
+    },
+    "packet_check": {
+      "type": "object",
+      "required": ["ready", "missing_fields", "warnings"],
+      "properties": {
+        "ready": { "type": "boolean" },
+        "missing_fields": { "type": "array", "items": { "type": "string" } },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "equity_audit": {
+      "type": "object",
+      "required": ["cohorts"],
+      "properties": {
+        "cohorts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ifsp_status",
+              "episodes",
+              "avg_poverty_pct",
+              "avg_no_vehicle_pct",
+              "audit_black_pct",
+              "audit_hispanic_pct",
+              "audit_white_pct"
+            ],
+            "properties": {
+              "ifsp_status": { "type": "string" },
+              "episodes": { "type": "integer" },
+              "avg_poverty_pct": { "type": "number" },
+              "avg_no_vehicle_pct": { "type": "number" },
+              "audit_black_pct": { "type": "number" },
+              "audit_hispanic_pct": { "type": "number" },
+              "audit_white_pct": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "caregiver_note": {
+      "type": "object",
+      "required": ["en", "es"],
+      "properties": {
+        "en": { "type": "string" },
+        "es": { "type": "string" }
+      }
+    }
+  }
+}

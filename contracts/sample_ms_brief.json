@@ -1,0 +1,256 @@
+{
+  "provenance_banner": "[NOTICE] All provider names (SYN-PROV-*) and referral logs are 100% [Synthetic] to protect clinician identities. ACS under-5 demographics are real public US Census data; HRSA NSCH survey strata are modeled at the Statewide level only.",
+  "recommended_pathway": {
+    "nodes": [
+      {
+        "provider_id": "SYN-PROV-MS-001",
+        "synthetic_organization_name": "Sunflower Delta Pediatric Clinic [Synthetic]",
+        "node_role": "Screening_Pediatric_Clinic",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": true,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 12,
+        "median_internal_wait_days": 4.0,
+        "latitude": 33.5412,
+        "longitude": -90.5487
+      },
+      {
+        "provider_id": "SYN-PROV-MS-010",
+        "synthetic_organization_name": "Leflore Regional Part C Intake [Synthetic]",
+        "node_role": "Part_C_Intake_Coordinator",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": true,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 18,
+        "median_internal_wait_days": 5.0,
+        "latitude": 33.5189,
+        "longitude": -90.1798
+      },
+      {
+        "provider_id": "SYN-PROV-MS-014",
+        "synthetic_organization_name": "Greenwood Multidisciplinary Evaluation Hub [Synthetic]",
+        "node_role": "Multidisciplinary_Eval_Hub",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": true,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 34,
+        "median_internal_wait_days": 14.0,
+        "latitude": 33.5255,
+        "longitude": -90.1834
+      },
+      {
+        "provider_id": "SYN-PROV-MS-022",
+        "synthetic_organization_name": "Delta Comprehensive Speech & Early Intervention [Synthetic]",
+        "node_role": "EI_Therapy_Vendor",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": true,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 20,
+        "median_internal_wait_days": 8.0,
+        "latitude": 33.5312,
+        "longitude": -90.1911
+      }
+    ],
+    "edges": [
+      {
+        "hop_sequence": 1,
+        "source_provider_id": "SYN-PROV-MS-001",
+        "target_provider_id": "SYN-PROV-MS-010",
+        "transmission_channel": "ehr_electronic_portal",
+        "handoff_wait_days": 5.0,
+        "handoff_reason": "Screening developmental concern referred to Part C intake"
+      },
+      {
+        "hop_sequence": 2,
+        "source_provider_id": "SYN-PROV-MS-010",
+        "target_provider_id": "SYN-PROV-MS-014",
+        "transmission_channel": "ehr_electronic_portal",
+        "handoff_wait_days": 12.0,
+        "handoff_reason": "Bilingual multidisciplinary evaluation scheduled"
+      },
+      {
+        "hop_sequence": 3,
+        "source_provider_id": "SYN-PROV-MS-014",
+        "target_provider_id": "SYN-PROV-MS-022",
+        "transmission_channel": "ehr_electronic_portal",
+        "handoff_wait_days": 11.0,
+        "handoff_reason": "IFSP finalized and speech therapy vendor assigned"
+      }
+    ],
+    "total_days": 28.0,
+    "margin_days": 17.0,
+    "aging_out_tier": "HIGH_RISK",
+    "aging_out_critical": false,
+    "child_age_months": 31,
+    "distance_km": 4.2,
+    "transport_status": "WITHIN_5KM_SOFT_LIMIT",
+    "mitigation_recommendation": null
+  },
+  "avoided_bounce_chain": {
+    "case_chain_id": "CHAIN-MS-009",
+    "nodes": [
+      {
+        "provider_id": "SYN-PROV-MS-001",
+        "synthetic_organization_name": "Sunflower Delta Pediatric Clinic [Synthetic]",
+        "node_role": "Screening_Pediatric_Clinic",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": true,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 12,
+        "median_internal_wait_days": 4.0,
+        "latitude": 33.5412,
+        "longitude": -90.5487
+      },
+      {
+        "provider_id": "SYN-PROV-MS-012",
+        "synthetic_organization_name": "Central Delta Coordination Hub 012 [Synthetic]",
+        "node_role": "Part_C_Intake_Coordinator",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": false,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 24,
+        "median_internal_wait_days": 5.0,
+        "latitude": 33.4112,
+        "longitude": -90.4123
+      },
+      {
+        "provider_id": "SYN-PROV-MS-015",
+        "synthetic_organization_name": "Yazoo Multidisciplinary Assessment Center [Synthetic]",
+        "node_role": "Multidisciplinary_Eval_Hub",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": false,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 78,
+        "median_internal_wait_days": 26.0,
+        "latitude": 32.8512,
+        "longitude": -90.4199
+      },
+      {
+        "provider_id": "SYN-PROV-MS-014",
+        "synthetic_organization_name": "Greenwood Multidisciplinary Evaluation Hub [Synthetic]",
+        "node_role": "Multidisciplinary_Eval_Hub",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": true,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 34,
+        "median_internal_wait_days": 14.0,
+        "latitude": 33.5255,
+        "longitude": -90.1834
+      },
+      {
+        "provider_id": "SYN-PROV-MS-022",
+        "synthetic_organization_name": "Delta Comprehensive Speech & Early Intervention [Synthetic]",
+        "node_role": "EI_Therapy_Vendor",
+        "accepts_medicaid": true,
+        "bilingual_services_listed": true,
+        "part_c_vendor_enrolled": true,
+        "active_waitlist_count": 20,
+        "median_internal_wait_days": 8.0,
+        "latitude": 33.5312,
+        "longitude": -90.1911
+      }
+    ],
+    "edges": [
+      {
+        "hop_sequence": 1,
+        "source_provider_id": "SYN-PROV-MS-001",
+        "target_provider_id": "SYN-PROV-MS-012",
+        "transmission_channel": "paper_fax",
+        "handoff_wait_days": 19.0,
+        "handoff_reason": "Paper fax referral received by intake"
+      },
+      {
+        "hop_sequence": 2,
+        "source_provider_id": "SYN-PROV-MS-012",
+        "target_provider_id": "SYN-PROV-MS-015",
+        "transmission_channel": "paper_fax",
+        "handoff_wait_days": 20.0,
+        "handoff_reason": "Faxed to non-bilingual evaluation hub"
+      },
+      {
+        "hop_sequence": 3,
+        "source_provider_id": "SYN-PROV-MS-015",
+        "target_provider_id": "SYN-PROV-MS-014",
+        "transmission_channel": "paper_fax",
+        "handoff_wait_days": 21.0,
+        "handoff_reason": "Re-Referral Bounce: Bilingual Slot Unavailable"
+      },
+      {
+        "hop_sequence": 4,
+        "source_provider_id": "SYN-PROV-MS-014",
+        "target_provider_id": "SYN-PROV-MS-022",
+        "transmission_channel": "paper_fax",
+        "handoff_wait_days": 14.0,
+        "handoff_reason": "IFSP delayed due to paper re-transmission"
+      }
+    ],
+    "total_days": 74.0,
+    "bounce_reason": "Hop 3 Bilingual Slot Unavailable re-referral bounce triggered by Coordinator SYN-PROV-MS-012 paper fax handoff"
+  },
+  "visual_graph_diff": {
+    "breached_path": {
+      "color": "red",
+      "total_days": 74.0,
+      "hops": [
+        { "from": "SYN-PROV-MS-001", "to": "SYN-PROV-MS-012", "channel": "paper_fax", "days": 19.0 },
+        { "from": "SYN-PROV-MS-012", "to": "SYN-PROV-MS-015", "channel": "paper_fax", "days": 20.0 },
+        { "from": "SYN-PROV-MS-015", "to": "SYN-PROV-MS-014", "channel": "paper_fax", "days": 21.0, "bounce": true },
+        { "from": "SYN-PROV-MS-014", "to": "SYN-PROV-MS-022", "channel": "paper_fax", "days": 14.0 }
+      ]
+    },
+    "compliant_path": {
+      "color": "green",
+      "total_days": 28.0,
+      "hops": [
+        { "from": "SYN-PROV-MS-001", "to": "SYN-PROV-MS-010", "channel": "ehr_electronic_portal", "days": 5.0 },
+        { "from": "SYN-PROV-MS-010", "to": "SYN-PROV-MS-014", "channel": "ehr_electronic_portal", "days": 12.0 },
+        { "from": "SYN-PROV-MS-014", "to": "SYN-PROV-MS-022", "channel": "ehr_electronic_portal", "days": 11.0 }
+      ]
+    }
+  },
+  "bounce_hub_diagnosis": {
+    "hub_id": "SYN-PROV-MS-012",
+    "synthetic_organization_name": "Central Delta Coordination Hub 012 [Synthetic]",
+    "internal_wait_days": 5.0,
+    "active_waitlist_count": 24,
+    "routed_episodes": 11,
+    "chains_3plus_hops": 10,
+    "chains_over_45d": 9,
+    "outbound_paper_fax_pct": 81.8,
+    "child_days_saved_if_fixed": 194.0,
+    "cases_brought_under_45d": 7
+  },
+  "packet_check": {
+    "ready": true,
+    "missing_fields": [],
+    "warnings": [
+      "Child age is 31 months (HIGH_RISK): Remaining Part C window is 150 days before 36-month age-out cliff."
+    ]
+  },
+  "equity_audit": {
+    "cohorts": [
+      {
+        "ifsp_status": "Breached (>45 days)",
+        "episodes": 26,
+        "avg_poverty_pct": 36.4,
+        "avg_no_vehicle_pct": 18.2,
+        "audit_black_pct": 68.2,
+        "audit_hispanic_pct": 4.1,
+        "audit_white_pct": 25.3
+      },
+      {
+        "ifsp_status": "Timely (<=45 days)",
+        "episodes": 18,
+        "avg_poverty_pct": 21.8,
+        "avg_no_vehicle_pct": 8.5,
+        "audit_black_pct": 44.1,
+        "audit_hispanic_pct": 3.9,
+        "audit_white_pct": 49.8
+      }
+    ]
+  },
+  "caregiver_note": {
+    "en": "Dear Caregiver,\n\nWe have confirmed your child's Early Intervention referral. Here is your clear, step-by-step timeline under IDEA Part C guidelines:\n\n1. Intake Coordination: Your Part C Coordinator at Leflore Regional Part C Intake [Synthetic] has received the electronic packet (estimated 5 days).\n2. Developmental Evaluation: A multidisciplinary bilingual evaluation is scheduled at Greenwood Multidisciplinary Evaluation Hub [Synthetic] within 17 days.\n3. IFSP & Therapy: Your family service plan will be completed and speech therapy assigned to Delta Comprehensive Speech [Synthetic] by Day 28.\n\nAll providers accept Medicaid and Spanish interpretation is arranged. Total estimated timeline is 28 days (comfortably under the 45-day federal requirement). If you have questions or need transportation support, please call (555) 019-2831.",
+    "es": "Estimada Familia,\n\nHemos confirmado la referencia de Intervención Temprana para su hijo/a. Este es el plan de atención y cronograma bajo la ley federal IDEA Parte C:\n\n1. Coordinación Inicial: Su coordinadora en Leflore Regional Part C Intake [Synthetic] ha recibido el expediente electrónico (tiempo estimado: 5 días).\n2. Evaluación del Desarrollo: La evaluación multidisciplinaria bilingüe se realizará en Greenwood Multidisciplinary Evaluation Hub [Synthetic] dentro de 17 días.\n3. Plan Familiar y Terapia: Su Plan Individualizado de Servicios Familiares (IFSP) y la asignación con Delta Comprehensive Speech [Synthetic] se completará hacia el día 28.\n\nTodos los centros aceptan Medicaid y los servicios en español están asegurados. El tiempo total estimado es de 28 días (muy por debajo del límite legal de 45 días). Si tiene preguntas o necesita apoyo de transporte, comuníquese al (555) 019-2831."
+  }
+}
