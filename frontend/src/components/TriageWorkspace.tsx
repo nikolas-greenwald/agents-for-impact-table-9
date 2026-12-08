@@ -5,7 +5,6 @@ import { ChatMessage, IntakePayload, PathwaySummary, StructuredBrief } from '@/l
 import { buildGoogleMapsTransitUrl, MS_TRACTS, sendChatToAgent } from '@/lib/mockApi';
 import VisxGraphDiff from './VisxGraphDiff';
 import VisxClockChart from './VisxClockChart';
-import VisxSpatialRouteMap from './VisxSpatialRouteMap';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -936,18 +935,13 @@ export default function TriageWorkspace({
             <Card className="lg:col-span-7 border-2 border-slate-300 shadow-xs rounded-2xl overflow-hidden">
               <CardHeader className="pb-2 border-b border-slate-100">
                 <CardTitle className="text-base font-bold">
-                  Spatial Route Pins &amp; Regional Map · {tractInfo ? tractInfo.county : 'Mississippi'} ({intake.home_tract_geoid})
+                  Google Maps Route &amp; Transit · {tractInfo ? tractInfo.county : 'Mississippi'} ({intake.home_tract_geoid})
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Top: All 4 synthetic CareNode stops &amp; 5.0 km radius (no API key needed). Bottom: Real street/transit map.
+                  Live directions from the family&apos;s home census tract to the recommended evaluation hub.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="p-3 space-y-3">
-                <VisxSpatialRouteMap
-                  tractGeoid={intake.home_tract_geoid}
-                  countyName={tractInfo?.county ?? 'Mississippi'}
-                  pathway={brief.recommended_pathway}
-                />
+              <CardContent className="p-0">
                 <iframe
                   title="Mississippi Census Tract Map"
                   src={(() => {
@@ -962,7 +956,7 @@ export default function TriageWorkspace({
                     }
                     return `https://maps.google.com/maps?q=${oLat},${oLon}&z=12&output=embed`;
                   })()}
-                  className="w-full h-[280px] rounded-xl border border-slate-200"
+                  className="w-full h-[450px] border-0"
                   loading="lazy"
                 />
               </CardContent>
