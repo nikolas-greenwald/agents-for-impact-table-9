@@ -98,18 +98,31 @@ export default function TriageWorkspace({
     const nextSim = text.toLowerCase().includes('simulate') ? true : simulateFix;
     if (nextSim !== simulateFix) setSimulateFix(nextSim);
 
-    const res = await sendChatToAgent(sessionId, text, intake, nextSim);
-    setSource(res.source);
-    setBrief(res.structured_brief);
+    try {
+      const res = await sendChatToAgent(sessionId, text, intake, nextSim);
+      setSource(res.source);
+      if (res.structured_brief) {
+        setBrief(res.structured_brief);
+      }
 
-    const agentMsg: ChatMessage = {
-      id: `a-${Date.now()}`,
-      role: 'assistant',
-      markdown: res.assistant_markdown,
-      timestamp: new Date().toLocaleTimeString(),
-    };
-    setMessages((prev) => [...prev, agentMsg]);
-    setLoading(false);
+      const agentMsg: ChatMessage = {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        markdown: res.assistant_markdown,
+        timestamp: new Date().toLocaleTimeString(),
+      };
+      setMessages((prev) => [...prev, agentMsg]);
+    } catch (err: any) {
+      const errorMsg: ChatMessage = {
+        id: `err-${Date.now()}`,
+        role: 'assistant',
+        markdown: `⚠️ **Unable to reach Google ADK Agent Server.**\n\n\`${err?.message || 'Connection refused or request timed out.'}\`\n\nPlease ensure \`python3 server.py\` is running on \`http://localhost:8080\` (or check your \`NEXT_PUBLIC_API_BASE_URL\` configuration).`,
+        timestamp: new Date().toLocaleTimeString(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function copyNote(lang: 'en' | 'es', text: string) {
@@ -126,16 +139,32 @@ export default function TriageWorkspace({
     }, ${draft.requires_bilingual ? 'Spanish bilingual needed' : 'English'}, ${
       draft.has_vehicle ? 'has vehicle' : 'zero-vehicle household'
     }. Re-calculate <=45-day pathway.`;
-    const res = await sendChatToAgent(sessionId, prompt, draft, simulateFix);
-    setSource(res.source);
-    setBrief(res.structured_brief);
-    setMessages((prev) => [
-      ...prev,
-      { id: `u-${Date.now()}`, role: 'user', markdown: prompt, timestamp: new Date().toLocaleTimeString() },
-      { id: `a-${Date.now()}`, role: 'assistant', markdown: res.assistant_markdown, timestamp: new Date().toLocaleTimeString() },
-    ]);
-    setEditingProfile(false);
-    setLoading(false);
+    try {
+      const res = await sendChatToAgent(sessionId, prompt, draft, simulateFix);
+      setSource(res.source);
+      if (res.structured_brief) {
+        setBrief(res.structured_brief);
+      }
+      setMessages((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}`, role: 'user', markdown: prompt, timestamp: new Date().toLocaleTimeString() },
+        { id: `a-${Date.now()}`, role: 'assistant', markdown: res.assistant_markdown, timestamp: new Date().toLocaleTimeString() },
+      ]);
+      setEditingProfile(false);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}`, role: 'user', markdown: prompt, timestamp: new Date().toLocaleTimeString() },
+        {
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          markdown: `⚠️ **Unable to recalculate pathway via ADK:** ${err?.message || 'Connection failed'}`,
+          timestamp: new Date().toLocaleTimeString(),
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function formatChatText(text: string) {

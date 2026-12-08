@@ -46,17 +46,28 @@ export default function HomeChat({
     onMessagesChange(nextMsgs);
     setLoading(true);
 
-    const res = await sendChatToAgent(sessionId, text, defaultIntake, text.toLowerCase().includes('simulate'));
-    onSourceChange(res.source);
+    try {
+      const res = await sendChatToAgent(sessionId, text, defaultIntake, text.toLowerCase().includes('simulate'));
+      onSourceChange(res.source);
 
-    const agentMsg: ChatMessage = {
-      id: `a-${Date.now()}`,
-      role: 'assistant',
-      markdown: res.assistant_markdown,
-      timestamp: new Date().toLocaleTimeString(),
-    };
-    onMessagesChange([...nextMsgs, agentMsg]);
-    setLoading(false);
+      const agentMsg: ChatMessage = {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        markdown: res.assistant_markdown,
+        timestamp: new Date().toLocaleTimeString(),
+      };
+      onMessagesChange([...nextMsgs, agentMsg]);
+    } catch (err: any) {
+      const errorMsg: ChatMessage = {
+        id: `err-${Date.now()}`,
+        role: 'assistant',
+        markdown: `⚠️ **Unable to reach Google ADK Agent Server.**\n\n\`${err?.message || 'Connection refused or request timed out.'}\`\n\nPlease ensure \`python3 server.py\` is running on \`http://localhost:8080\` (or check your \`NEXT_PUBLIC_API_BASE_URL\` configuration).`,
+        timestamp: new Date().toLocaleTimeString(),
+      };
+      onMessagesChange([...nextMsgs, errorMsg]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

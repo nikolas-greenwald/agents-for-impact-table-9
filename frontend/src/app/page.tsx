@@ -99,27 +99,43 @@ export default function HomePage() {
       payload.has_vehicle ? 'has vehicle' : 'zero-vehicle household'
     }, channel ${payload.transmission_channel}. Find a <=45-day pathway.`;
 
-    const res = await sendChatToAgent(sessionId, prompt, payload, false);
-    const msgs: ChatMessage[] = [
-      { id: 'u-1', role: 'user', markdown: prompt, timestamp: new Date().toLocaleTimeString() },
-      { id: 'a-1', role: 'assistant', markdown: res.assistant_markdown, timestamp: new Date().toLocaleTimeString() },
-    ];
-    const caseId = `case-${Date.now()}`;
-    setApiSource(res.source);
-    setBrief(res.structured_brief);
-    setCaseMessages(msgs);
-    setActiveId(caseId);
-    pushHistory({
-      id: caseId,
-      title: `Tract ${payload.home_tract_geoid} · ${payload.child_age_months}m`,
-      subtitle: `${res.structured_brief.recommended_pathway.total_days}d route · ${payload.concern_domain}`,
-      timestamp: new Date().toLocaleTimeString(),
-      kind: 'case',
-      intake: payload,
-      brief: res.structured_brief,
-      messages: msgs,
-    });
-    setView('case');
+    try {
+      const res = await sendChatToAgent(sessionId, prompt, payload, false);
+      const msgs: ChatMessage[] = [
+        { id: 'u-1', role: 'user', markdown: prompt, timestamp: new Date().toLocaleTimeString() },
+        { id: 'a-1', role: 'assistant', markdown: res.assistant_markdown, timestamp: new Date().toLocaleTimeString() },
+      ];
+      const caseId = `case-${Date.now()}`;
+      setApiSource(res.source);
+      if (res.structured_brief) {
+        setBrief(res.structured_brief);
+      }
+      setCaseMessages(msgs);
+      setActiveId(caseId);
+      pushHistory({
+        id: caseId,
+        title: `Tract ${payload.home_tract_geoid} · ${payload.child_age_months}m`,
+        subtitle: `${res.structured_brief?.recommended_pathway?.total_days || '—'}d route · ${payload.concern_domain}`,
+        timestamp: new Date().toLocaleTimeString(),
+        kind: 'case',
+        intake: payload,
+        brief: res.structured_brief || brief,
+        messages: msgs,
+      });
+      setView('case');
+    } catch (err: any) {
+      const msgs: ChatMessage[] = [
+        { id: 'u-1', role: 'user', markdown: prompt, timestamp: new Date().toLocaleTimeString() },
+        {
+          id: 'err-1',
+          role: 'assistant',
+          markdown: `⚠️ **Unable to reach Google ADK Agent Server.**\n\n\`${err?.message || 'Connection failed'}\`\n\nPlease ensure \`python3 server.py\` is running on \`http://localhost:8080\`.`,
+          timestamp: new Date().toLocaleTimeString(),
+        },
+      ];
+      setCaseMessages(msgs);
+      setView('case');
+    }
   }
 
   function handleSelectHistory(entry: HistoryEntry) {

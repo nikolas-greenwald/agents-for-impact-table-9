@@ -409,52 +409,35 @@ export async function sendChatToAgent(
   simulateFix = false
 ): Promise<ChatResponse> {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
-  try {
-    const res = await fetch(`${base}/api/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        session_id: sessionId,
-        user_id: 'ms-coordinator',
-        message,
-        tract_geoid: intake.home_tract_geoid,
-        child_age_months: intake.child_age_months,
-        requires_medicaid: intake.requires_medicaid,
-        requires_bilingual: intake.requires_bilingual,
-        has_vehicle: intake.has_vehicle,
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.assistant_markdown) {
-        return {
-          assistant_markdown: data.assistant_markdown,
-          structured_brief: adaptLiveBrief(data.structured_brief || {}, intake, simulateFix),
-          source: 'live_adk',
-        };
-      }
-    }
-  } catch {
-    // Fall back to local MS mock contract when agent/server.py is not yet running
+  const res = await fetch(`${base}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      session_id: sessionId,
+      user_id: 'ms-coordinator',
+      message,
+      tract_geoid: intake.home_tract_geoid,
+      child_age_months: intake.child_age_months,
+      requires_medicaid: intake.requires_medicaid,
+      requires_bilingual: intake.requires_bilingual,
+      has_vehicle: intake.has_vehicle,
+    }),
+    signal: AbortSignal.timeout(60000),
+  });
+
+  if (!res.ok) {
+    const errorText = await res.text().catch(() => '');
+    throw new Error(`ADK Server Error (${res.status}): ${errorText || res.statusText}`);
   }
 
-  const brief = buildMockBrief(intake, simulateFix);
-  const lower = message.toLowerCase();
-  let markdown = `Analyzed **Mississippi (MS)** \`ReferralGraph\` (\`-{2,4}->\` correlated on \`case_chain_id\`) for tract \`${intake.home_tract_geoid}\`.\n\n- **Recommended Route:** **${brief.recommended_pathway.total_days} days** (${brief.recommended_pathway.margin_days}d buffer under the 45-day IDEA Part C clock), \`${brief.recommended_pathway.distance_km} km\`.\n- **Avoided Bounce:** \`${brief.avoided_bounce_chain.case_chain_id}\` (**${brief.avoided_bounce_chain.total_days} days** via \`paper_fax\`).`;
-
-  if (lower.includes('simulate') || lower.includes('fix')) {
-    const cf = buildMockBrief(intake, true).bounce_hub_diagnosis.counterfactual;
-    markdown = `**Counterfactual Simulation (B1):** Upgrading \`SYN-PROV-MS-011\` & \`SYN-PROV-MS-015\` from \`paper_fax\` (19.7d/hop) to \`ehr_electronic_portal\` (13.3d/hop) with bilingual pre-checks brings **${cf?.cases_brought_under_45d} of ${cf?.total_breached_chains} breached MS chains** under 45 days, saving **${cf?.total_child_days_saved} child-days**.`;
-  } else if (lower.includes('equity')) {
-    markdown = `**Post-Output Equity Audit (C5):** ${brief.equity_audit.audit_summary}`;
-  } else if (lower.includes('caregiver') || lower.includes('note')) {
-    markdown = `**Caregiver Action Note (C6):**\n- **EN:** ${brief.caregiver_note.en}\n- **ES:** ${brief.caregiver_note.es}\n\n_${brief.caregiver_note.synthetic_disclosure}_`;
+  const data = await res.json();
+  if (!data?.assistant_markdown) {
+    throw new Error('ADK Server returned an empty or invalid response.');
   }
 
   return {
-    assistant_markdown: markdown,
-    structured_brief: brief,
-    source: 'mock_fallback',
+    assistant_markdown: data.assistant_markdown,
+    structured_brief: data.structured_brief ? adaptLiveBrief(data.structured_brief, intake, simulateFix) : undefined,
+    source: 'live_adk',
   };
 }

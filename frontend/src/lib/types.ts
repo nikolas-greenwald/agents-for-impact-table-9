@@ -128,6 +128,6 @@ export interface ChatMessage {
 
 export interface ChatResponse {
   assistant_markdown: string;
-  structured_brief: StructuredBrief;
-  source: 'live_adk' | 'mock_fallback';
+  structured_brief?: StructuredBrief;
+  source: 'live_adk';
 }
