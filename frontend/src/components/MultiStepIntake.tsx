@@ -223,7 +223,7 @@ export default function MultiStepIntake({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, has_vehicle: !form.has_vehicle })}
@@ -233,11 +233,29 @@ export default function MultiStepIntake({
                       : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}
                 >
-                  <Car className={`w-5 h-5 mt-0.5 ${!form.has_vehicle ? 'text-blue-600' : 'text-slate-400'}`} />
+                  <Car className={`w-5 h-5 mt-0.5 shrink-0 ${!form.has_vehicle ? 'text-blue-600' : 'text-slate-400'}`} />
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">Zero-Vehicle Household</div>
+                    <div className="text-sm font-semibold text-slate-900">No Private Car</div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      Prioritize hubs within 5.0 km or flag for transit / tele-eval.
+                      Prioritize hubs within 5.0 km.
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, public_transit_ok: !form.public_transit_ok })}
+                  className={`p-4 rounded-xl border text-left flex items-start gap-3 transition cursor-pointer ${
+                    form.public_transit_ok
+                      ? 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/15'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <CheckCircle2 className={`w-5 h-5 mt-0.5 shrink-0 ${form.public_transit_ok ? 'text-blue-600' : 'text-slate-400'}`} />
+                  <div>
+                    <div className="text-sm font-semibold text-slate-900">Public Transit OK</div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      Caregiver is comfortable taking bus/transit.
                     </div>
                   </div>
                 </button>
@@ -251,11 +269,11 @@ export default function MultiStepIntake({
                       : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}
                 >
-                  <CheckCircle2 className={`w-5 h-5 mt-0.5 ${form.tele_eval_ok ? 'text-blue-600' : 'text-slate-400'}`} />
+                  <CheckCircle2 className={`w-5 h-5 mt-0.5 shrink-0 ${form.tele_eval_ok ? 'text-blue-600' : 'text-slate-400'}`} />
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">Tele-Evaluation Acceptable</div>
+                    <div className="text-sm font-semibold text-slate-900">Tele-Eval OK</div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      Allow remote developmental evaluation when nearby hubs are full.
+                      Allow remote evaluation if hubs are far.
                     </div>
                   </div>
                 </button>
@@ -388,6 +406,7 @@ export default function MultiStepIntake({
                 <div><span className="text-slate-500">Referring Clinic:</span> <strong>{form.source_provider_id}</strong></div>
                 <div><span className="text-slate-500">Medicaid:</span> <strong>{form.requires_medicaid ? 'Yes' : 'No'}</strong></div>
                 <div><span className="text-slate-500">Zero-Vehicle:</span> <strong>{!form.has_vehicle ? 'Yes' : 'No'}</strong></div>
+                <div><span className="text-slate-500">Public Transit OK:</span> <strong>{form.public_transit_ok ? 'Yes' : 'No'}</strong></div>
               </div>
             </CardContent>
           </>

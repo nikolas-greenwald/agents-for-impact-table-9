@@ -6,6 +6,7 @@ export interface IntakePayload {
   home_tract_geoid: string;
   income_fpl_band: string;
   has_vehicle: boolean;
+  public_transit_ok: boolean;
   tele_eval_ok: boolean;
   requires_bilingual: boolean;
   requires_medicaid: boolean;

@@ -1,13 +1,21 @@
 import { ChatResponse, IntakePayload, StructuredBrief } from './types';
 
 export const MS_TRACTS = [
-  { geoid: '28083950200', county: 'Leflore County', poverty: 0.577, noVehicle: 0.165 },
-  { geoid: '28027950700', county: 'Coahoma County', poverty: 0.578, noVehicle: 0.203 },
-  { geoid: '28151000400', county: 'Washington County', poverty: 0.567, noVehicle: 0.363 },
-  { geoid: '28083950800', county: 'Leflore County', poverty: 0.494, noVehicle: 0.281 },
-  { geoid: '28011950100', county: 'Bolivar County', poverty: 0.468, noVehicle: 0.172 },
-  { geoid: '28049003500', county: 'Hinds County', poverty: 0.463, noVehicle: 0.166 },
+  { geoid: '28083950200', county: 'Leflore County', poverty: 0.577, noVehicle: 0.165, lat: 33.516, lon: -90.179 },
+  { geoid: '28027950700', county: 'Coahoma County', poverty: 0.578, noVehicle: 0.203, lat: 34.201, lon: -90.571 },
+  { geoid: '28151000400', county: 'Washington County', poverty: 0.567, noVehicle: 0.363, lat: 33.410, lon: -91.061 },
+  { geoid: '28083950800', county: 'Leflore County', poverty: 0.494, noVehicle: 0.281, lat: 33.529, lon: -90.195 },
+  { geoid: '28011950100', county: 'Bolivar County', poverty: 0.468, noVehicle: 0.172, lat: 33.744, lon: -90.725 },
+  { geoid: '28049003500', county: 'Hinds County', poverty: 0.463, noVehicle: 0.166, lat: 32.299, lon: -90.185 },
 ];
+
+export function buildGoogleMapsTransitUrl(tractGeoid: string): string {
+  const tract = MS_TRACTS.find((t) => t.geoid === tractGeoid) ?? MS_TRACTS[0];
+  // Synthetic hub coordinates anchored near regional MS Delta / Hinds County center
+  const destLat = tract.county.includes('Hinds') ? 32.318 : 33.485;
+  const destLon = tract.county.includes('Hinds') ? -90.175 : -90.192;
+  return `https://www.google.com/maps/dir/?api=1&origin=${tract.lat},${tract.lon}&destination=${destLat},${destLon}&travelmode=transit`;
+}
 
 export function buildMockBrief(intake: IntakePayload, simulateFix = false): StructuredBrief {
   const tractInfo = MS_TRACTS.find((t) => t.geoid === intake.home_tract_geoid) ?? MS_TRACTS[0];
@@ -112,9 +120,13 @@ export function buildMockBrief(intake: IntakePayload, simulateFix = false): Stru
         ? ('TRANSPORT_BARRIER_EXPANDED_SEARCH' as const)
         : ('WITHIN_5KM_RADIUS' as const)
       : ('VEHICLE_AVAILABLE' as const),
-    mitigation_recommendation: expandedSearch
-      ? `Nearest compliant bilingual hub is ${distanceKm} km away (> 5.0 km soft zero-vehicle threshold). Recommend tele-evaluation or NEMT transit support.`
-      : 'Within 5.0 km soft zero-vehicle radius.',
+    mitigation_recommendation: !intake.has_vehicle
+      ? !intake.public_transit_ok
+        ? `Caregiver has no private car and prefers not to use public transit (${distanceKm} km to hub). Prioritize Tele-Evaluation or Medicaid NEMT ride support.`
+        : expandedSearch
+        ? `Nearest compliant bilingual hub is ${distanceKm} km away (> 5.0 km soft zero-vehicle threshold). Check Google Maps transit or pair with Tele-Evaluation / NEMT.`
+        : 'Within 5.0 km soft zero-vehicle radius. Public transit or Tele-Evaluation available.'
+      : 'Private vehicle available.',
   };
 
   const altFastTrack = {

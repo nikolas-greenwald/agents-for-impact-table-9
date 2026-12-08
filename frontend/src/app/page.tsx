@@ -17,6 +17,7 @@ const DEFAULT_INTAKE: IntakePayload = {
   home_tract_geoid: '28083950200',
   income_fpl_band: '<100% FPL',
   has_vehicle: false,
+  public_transit_ok: true,
   tele_eval_ok: true,
   requires_bilingual: true,
   requires_medicaid: true,

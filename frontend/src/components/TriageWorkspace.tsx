@@ -2,15 +2,15 @@
 
 import React, { useState } from 'react';
 import { ChatMessage, IntakePayload, PathwaySummary, StructuredBrief } from '@/lib/types';
-import { sendChatToAgent } from '@/lib/mockApi';
+import { buildGoogleMapsTransitUrl, MS_TRACTS, sendChatToAgent } from '@/lib/mockApi';
 import VisxGraphDiff from './VisxGraphDiff';
 import VisxClockChart from './VisxClockChart';
+import VisxSpatialRouteMap from './VisxSpatialRouteMap';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MS_TRACTS } from '@/lib/mockApi';
 import {
   AlertTriangle,
   Baby,
@@ -19,6 +19,7 @@ import {
   Car,
   Check,
   Copy,
+  ExternalLink,
   Languages,
   MapPin,
   MessageSquare,
@@ -54,7 +55,7 @@ export default function TriageWorkspace({
   const [simulateFix, setSimulateFix] = useState(false);
   const [source, setSource] = useState(apiSource);
   const [copied, setCopied] = useState<'en' | 'es' | null>(null);
-  const [activeTab, setActiveTab] = useState<'chat' | 'routes' | 'visuals' | 'equity'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'routes' | 'visuals' | 'equity' | 'map'>('chat');
   const [editingProfile, setEditingProfile] = useState(false);
   const [draft, setDraft] = useState<IntakePayload>(intake);
 
@@ -62,6 +63,7 @@ export default function TriageWorkspace({
   const selectedValid = allRoutes.find((r) => r.id === selectedRouteId);
   const daysSaved = brief.avoided_bounce_chain.total_days - brief.recommended_pathway.total_days;
   const tractInfo = MS_TRACTS.find((t) => t.geoid === intake.home_tract_geoid);
+  const transitUrl = buildGoogleMapsTransitUrl(intake.home_tract_geoid);
   const dueDate = (() => {
     const d = new Date(`${intake.referral_date}T00:00:00`);
     if (Number.isNaN(d.getTime())) return '—';
@@ -239,7 +241,15 @@ export default function TriageWorkspace({
                         checked={!draft.has_vehicle}
                         onChange={(e) => setDraft({ ...draft, has_vehicle: !e.target.checked })}
                       />
-                      Zero-Vehicle Household
+                      No Private Car
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={draft.public_transit_ok}
+                        onChange={(e) => setDraft({ ...draft, public_transit_ok: e.target.checked })}
+                      />
+                      Comfortable with Public Transit
                     </label>
                   </div>
                   <Button
@@ -306,7 +316,8 @@ export default function TriageWorkspace({
                       <div>
                         <div className="text-slate-500">Transportation</div>
                         <div className="font-semibold text-slate-900">
-                          {intake.has_vehicle ? 'Has Vehicle' : 'Zero-Vehicle Household'}
+                          {intake.has_vehicle ? 'Private Car' : 'No Private Car'} ·{' '}
+                          {intake.public_transit_ok ? 'Transit OK' : 'No Transit'}
                           {intake.tele_eval_ok ? ' · Tele-Eval OK' : ''}
                         </div>
                       </div>
@@ -352,7 +363,8 @@ export default function TriageWorkspace({
         <section className="lg:col-span-9 space-y-2.5">
 
         {(brief.recommended_pathway.aging_out_critical ||
-          brief.recommended_pathway.transport_status === 'TRANSPORT_BARRIER_EXPANDED_SEARCH') && (
+          brief.recommended_pathway.transport_status === 'TRANSPORT_BARRIER_EXPANDED_SEARCH' ||
+          (!intake.has_vehicle && !intake.public_transit_ok)) && (
           <Alert className="border-2 border-amber-300 bg-amber-50 text-amber-900 rounded-xl">
             <AlertTriangle className="h-4 w-4 text-amber-700" />
             <AlertTitle>Important Triage Notice</AlertTitle>
@@ -363,19 +375,32 @@ export default function TriageWorkspace({
                   {brief.recommended_pathway.days_until_age_out} days until Part C ends at 36m).
                 </div>
               )}
-              {brief.recommended_pathway.transport_status === 'TRANSPORT_BARRIER_EXPANDED_SEARCH' && (
-                <div>{brief.recommended_pathway.mitigation_recommendation}</div>
+              {(brief.recommended_pathway.transport_status === 'TRANSPORT_BARRIER_EXPANDED_SEARCH' ||
+                (!intake.has_vehicle && !intake.public_transit_ok)) && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>{brief.recommended_pathway.mitigation_recommendation}</span>
+                  {!intake.has_vehicle && intake.public_transit_ok && (
+                    <a
+                      href={transitUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-amber-950 underline hover:text-blue-700 shrink-0"
+                    >
+                      Check Transit in Google Maps <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
               )}
             </AlertDescription>
           </Alert>
         )}
 
-        {/* 4 Spacious Full-Width Tabs (unified crisp slate-900 active pill) */}
+        {/* 5 Spacious Full-Width Tabs (unified crisp slate-900 active pill) */}
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="gap-2">
-          <TabsList className="!grid !w-full !h-auto grid-cols-2 sm:grid-cols-4 bg-white border-2 border-slate-300 p-1 rounded-2xl gap-1.5 shadow-xs">
+          <TabsList className="!grid !w-full !h-auto grid-cols-2 sm:grid-cols-5 bg-white border-2 border-slate-300 p-1 rounded-2xl gap-1.5 shadow-xs">
             <TabsTrigger
               value="chat"
-              className={`!h-auto w-full rounded-xl px-4 py-2.5 text-sm font-semibold border transition cursor-pointer ${
+              className={`!h-auto w-full rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold border transition cursor-pointer ${
                 activeTab === 'chat'
                   ? '!bg-slate-900 !text-white border-slate-900 shadow-sm'
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -385,7 +410,7 @@ export default function TriageWorkspace({
             </TabsTrigger>
             <TabsTrigger
               value="routes"
-              className={`!h-auto w-full rounded-xl px-4 py-2.5 text-sm font-semibold border transition cursor-pointer ${
+              className={`!h-auto w-full rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold border transition cursor-pointer ${
                 activeTab === 'routes'
                   ? '!bg-slate-900 !text-white border-slate-900 shadow-sm'
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -395,7 +420,7 @@ export default function TriageWorkspace({
             </TabsTrigger>
             <TabsTrigger
               value="visuals"
-              className={`!h-auto w-full rounded-xl px-4 py-2.5 text-sm font-semibold border transition cursor-pointer ${
+              className={`!h-auto w-full rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold border transition cursor-pointer ${
                 activeTab === 'visuals'
                   ? '!bg-slate-900 !text-white border-slate-900 shadow-sm'
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -405,13 +430,23 @@ export default function TriageWorkspace({
             </TabsTrigger>
             <TabsTrigger
               value="equity"
-              className={`!h-auto w-full rounded-xl px-4 py-2.5 text-sm font-semibold border transition cursor-pointer ${
+              className={`!h-auto w-full rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold border transition cursor-pointer ${
                 activeTab === 'equity'
                   ? '!bg-slate-900 !text-white border-slate-900 shadow-sm'
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               4. Equity &amp; Family Note
+            </TabsTrigger>
+            <TabsTrigger
+              value="map"
+              className={`!h-auto w-full rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold border transition cursor-pointer ${
+                activeTab === 'map'
+                  ? '!bg-slate-900 !text-white border-slate-900 shadow-sm'
+                  : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              5. Map &amp; Transit
             </TabsTrigger>
           </TabsList>
 
@@ -575,7 +610,17 @@ export default function TriageWorkspace({
                                 </div>
                                 <div className="text-slate-600">{h.reason}</div>
                               </div>
-                              <div className="flex items-center gap-2 shrink-0">
+                              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                                {selectedValid && h.hop === 2 && !intake.has_vehicle && intake.public_transit_ok && (
+                                  <a
+                                    href={transitUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold text-[11px]"
+                                  >
+                                    Google Maps Transit <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                )}
                                 <span
                                   className={`px-2 py-0.5 rounded-md font-bold text-[11px] ${
                                     breachedHere ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-700'
@@ -721,6 +766,23 @@ export default function TriageWorkspace({
                 </div>
               </CardContent>
             </Card>
+
+            <Card className="border-2 border-slate-300 shadow-xs rounded-2xl">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base font-bold">What Requires External Data (Scope &amp; Next Extensions)</CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-slate-600 space-y-1.5">
+                <div>
+                  <strong>• Live Public Bus Schedules:</strong> Checked via external Google Maps Transit / GTFS feeds (not stored in BigQuery).
+                </div>
+                <div>
+                  <strong>• Head Start &amp; WIC Screening Sites:</strong> Requires federal Head Start / state WIC directories (BYOD license-verified).
+                </div>
+                <div>
+                  <strong>• Real-Time Slot Reservation:</strong> Preventing double-booking across coordinators requires transactional state in Firestore, AlloyDB, or Cloud SQL.
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* TAB 4: ADK ASSISTANT CHAT */}
@@ -807,6 +869,103 @@ export default function TriageWorkspace({
                   <Send className="w-4 h-4 mr-1.5" /> Send
                 </Button>
               </form>
+            </Card>
+          </TabsContent>
+
+          {/* TAB 5: GOOGLE MAPS & TRANSIT INTEGRATION */}
+          <TabsContent value="map" className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <Card className="lg:col-span-5 border-2 border-slate-300 shadow-xs rounded-2xl">
+              <CardHeader className="pb-3 border-b border-slate-100">
+                <CardTitle className="text-base font-bold">Best Path &amp; Transit Access</CardTitle>
+                <CardDescription className="text-xs">
+                  Travel summary from Tract {intake.home_tract_geoid}{' '}
+                  {tractInfo ? `(${tractInfo.county})` : ''} to the recommended evaluation hub.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-3 text-xs">
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                  <div className="font-bold text-emerald-900 text-sm">
+                    {brief.recommended_pathway.rank_label}: {brief.recommended_pathway.total_days} Days Total
+                  </div>
+                  <div className="text-emerald-800">
+                    Distance: <strong>{brief.recommended_pathway.distance_km} km</strong> ·{' '}
+                    {intake.has_vehicle
+                      ? 'Private Car'
+                      : intake.public_transit_ok
+                      ? 'No Car (Public Transit OK)'
+                      : 'No Car (Prefers Tele-Eval / NEMT)'}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="font-bold text-slate-700 uppercase text-[11px]">Route Stops</div>
+                  {brief.recommended_pathway.edges.map((h) => (
+                    <div key={h.hop} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between items-center">
+                      <div>
+                        <div className="font-bold text-slate-900">
+                          {h.hop}. {h.target_id}
+                        </div>
+                        <div className="text-slate-600">{h.reason}</div>
+                      </div>
+                      <Badge variant="secondary">{h.wait_days}d</Badge>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <a
+                    href={transitUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs"
+                  >
+                    Open Google Maps Transit <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <a
+                    href={transitUrl.replace('travelmode=transit', 'travelmode=driving')}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs"
+                  >
+                    Driving Directions <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-7 border-2 border-slate-300 shadow-xs rounded-2xl overflow-hidden">
+              <CardHeader className="pb-2 border-b border-slate-100">
+                <CardTitle className="text-base font-bold">
+                  Spatial Route Pins &amp; Regional Map · {tractInfo ? tractInfo.county : 'Mississippi'} ({intake.home_tract_geoid})
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Top: All 4 synthetic CareNode stops &amp; 5.0 km radius (no API key needed). Bottom: Real street/transit map.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-3 space-y-3">
+                <VisxSpatialRouteMap
+                  tractGeoid={intake.home_tract_geoid}
+                  countyName={tractInfo?.county ?? 'Mississippi'}
+                  pathway={brief.recommended_pathway}
+                />
+                <iframe
+                  title="Mississippi Census Tract Map"
+                  src={(() => {
+                    const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+                    const oLat = tractInfo?.lat ?? 33.516;
+                    const oLon = tractInfo?.lon ?? -90.179;
+                    const dLat = tractInfo?.county.includes('Hinds') ? 32.318 : oLat - 0.031;
+                    const dLon = tractInfo?.county.includes('Hinds') ? -90.175 : oLon - 0.013;
+                    if (key) {
+                      const mode = !intake.has_vehicle && intake.public_transit_ok ? 'transit' : 'driving';
+                      return `https://www.google.com/maps/embed/v1/directions?key=${key}&origin=${oLat},${oLon}&destination=${dLat},${dLon}&mode=${mode}`;
+                    }
+                    return `https://maps.google.com/maps?q=${oLat},${oLon}&z=12&output=embed`;
+                  })()}
+                  className="w-full h-[280px] rounded-xl border border-slate-200"
+                  loading="lazy"
+                />
+              </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
