@@ -1,0 +1,12 @@
+{"timestamp":"00:00:01.323","source":"Server","level":"LOG","message":"- Cache Components enabled"}
+{"timestamp":"00:00:01.323","source":"Server","level":"LOG","message":"- Partial Prefetching enabled"}
+{"timestamp":"00:00:01.323","source":"Server","level":"LOG","message":"- Experiments (use with caution):"}
+{"timestamp":"00:00:01.323","source":"Server","level":"LOG","message":"  · turbopackPluginRuntimeStrategy: \"forceWorkerThreads\""}
+{"timestamp":"00:00:01.323","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:05.055","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:00:45.292","source":"Server","level":"ERROR","message":"⨯ PageNotFoundError: Cannot find module for page: route not found /_not-found/page"}
+{"timestamp":"00:00:46.181","source":"Server","level":"ERROR","message":"⨯ PageNotFoundError: Cannot find module for page: route not found /_not-found/page"}
+{"timestamp":"00:00:46.200","source":"Server","level":"ERROR","message":"⨯ PageNotFoundError: Cannot find module for page: route not found /_not-found/page"}
+{"timestamp":"00:00:46.207","source":"Server","level":"ERROR","message":"⨯ PageNotFoundError: Cannot find module for page: route not found /_not-found/page"}
+{"timestamp":"00:00:46.357","source":"Browser","level":"ERROR","message":"Uncaught PageNotFoundError: Cannot find module for page: route not found /_not-found/page"}
+{"timestamp":"00:00:46.357","source":"Server","level":"ERROR","message":"[browser] \"\\u001b[31mUncaught PageNotFoundError: Cannot find module for page: route not found /_not-found/page\\u001b[39m\""}
