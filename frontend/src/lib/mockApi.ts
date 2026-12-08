@@ -246,7 +246,7 @@ export function buildMockBrief(intake: IntakePayload, simulateFix = false): Stru
 export async function checkBackendHealth(): Promise<boolean> {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
   try {
-    const res = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(1500) });
+    const res = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(8000) });
     return res.ok;
   } catch {
     return false;
