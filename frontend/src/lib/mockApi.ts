@@ -277,6 +277,19 @@ function adaptLiveBrief(raw: Record<string, any>, intake: IntakePayload, simulat
       target_lat: e.target_lat != null ? Number(e.target_lat) : undefined,
       target_lon: e.target_lon != null ? Number(e.target_lon) : undefined,
     }));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const normDiffHops = (arr: any[]) =>
+      (Array.isArray(arr) ? arr : []).map((h, idx) => ({
+        hop: h.hop ?? idx + 1,
+        source_id: h.source_id ?? h.from ?? 'MS-001',
+        source_label: h.source_label ?? h.from ?? 'MS-001',
+        target_id: h.target_id ?? h.to ?? `MS-01${idx + 2}`,
+        target_label: h.target_label ?? h.to ?? `MS-01${idx + 2}`,
+        channel: h.channel ?? 'ehr_electronic_portal',
+        wait_days: Math.round(h.wait_days ?? h.days ?? 0),
+        reason: h.reason ?? '',
+        is_bounce: Boolean(h.is_bounce ?? h.bounce),
+      }));
     return {
       ...base,
       ...raw,
@@ -284,6 +297,18 @@ function adaptLiveBrief(raw: Record<string, any>, intake: IntakePayload, simulat
         ...base.recommended_pathway,
         ...raw.recommended_pathway,
         edges: normEdges.length > 0 ? normEdges : base.recommended_pathway.edges,
+      },
+      visual_graph_diff: {
+        breached_path: {
+          ...base.visual_graph_diff.breached_path,
+          ...raw.visual_graph_diff.breached_path,
+          hops: normDiffHops(raw.visual_graph_diff.breached_path?.hops),
+        },
+        compliant_path: {
+          ...base.visual_graph_diff.compliant_path,
+          ...raw.visual_graph_diff.compliant_path,
+          hops: normDiffHops(raw.visual_graph_diff.compliant_path?.hops),
+        },
       },
     };
   }

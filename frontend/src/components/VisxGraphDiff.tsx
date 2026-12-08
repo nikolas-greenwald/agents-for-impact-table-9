@@ -54,7 +54,7 @@ function GraphCanvas({
         x,
         y: 92,
         label: roleLabels[idx] ?? `Step ${idx}`,
-        sub: id.replace('SYN-PROV-', ''),
+        sub: String(id ?? '').replace('SYN-PROV-', ''),
         kind: simulateFix ? 'fixed' : isBounce ? 'bounce' : 'breached',
       };
     });
@@ -71,7 +71,7 @@ function GraphCanvas({
         x,
         y: 218,
         label: roleLabels[idx] ?? `Step ${idx}`,
-        sub: id.replace('SYN-PROV-', ''),
+        sub: String(id ?? '').replace('SYN-PROV-', ''),
         kind: 'compliant',
       };
     });
