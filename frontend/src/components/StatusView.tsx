@@ -4,7 +4,16 @@ import React, { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle2, Cloud, Database, MapPin, RefreshCw, Server, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Cloud, Database, ExternalLink, GitBranch, MapPin, RefreshCw, Server, ShieldCheck, XCircle } from 'lucide-react';
+
+interface RuntimeInfo {
+  environment?: string;
+  service?: string;
+  revision?: string;
+  project_id?: string;
+  region?: string;
+  model?: string;
+}
 
 interface CheckItem {
   id: string;
@@ -18,6 +27,7 @@ interface CheckItem {
 export default function StatusView({ onBack }: { onBack: () => void }) {
   const [running, setRunning] = useState(false);
   const [lastChecked, setLastChecked] = useState<string>('—');
+  const [runtime, setRuntime] = useState<RuntimeInfo | null>(null);
   const [checks, setChecks] = useState<CheckItem[]>([
     { id: 'adk', name: 'ADK FastAPI Server (/api/health)', detail: 'Checking...', status: 'checking', icon: Server },
     { id: 'bq', name: 'BigQuery ReferralGraph (ISO GQL)', detail: 'Checking...', status: 'checking', icon: Database },
@@ -43,6 +53,7 @@ export default function StatusView({ onBack }: { onBack: () => void }) {
       const ms = Math.round(performance.now() - t0);
       if (res.ok) {
         const data = await res.json();
+        if (data.runtime) setRuntime(data.runtime);
         adkItem = {
           id: 'adk',
           name: 'ADK FastAPI Server (/api/health)',
@@ -204,22 +215,102 @@ export default function StatusView({ onBack }: { onBack: () => void }) {
       <Card className="border-2 border-slate-300 rounded-2xl shadow-xs bg-white">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-bold flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" /> Cloud Run Deployment Checklist
+            <Cloud className="w-4 h-4 text-blue-600" /> Live Cloud Infrastructure &amp; CI/CD
           </CardTitle>
+          <CardDescription className="text-xs">
+            Deployed Google Cloud Run services, BigQuery graph backend, and GitHub Actions automation.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="text-xs text-slate-600 space-y-1.5">
-          <div>
-            <strong>• Backend Service (`agent/`):</strong> Deploy with <code>--min-instances=1</code>,{' '}
-            <code>PORT=8080</code>, and IAM roles <code>roles/bigquery.jobUser</code>,{' '}
-            <code>roles/bigquery.dataViewer</code>, <code>roles/aiplatform.user</code>.
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-600 pt-1">
+          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div className="font-bold text-slate-900 flex items-center justify-between">
+              <span>ADK Backend Service</span>
+              <Badge variant="outline" className="text-[10px]">
+                {runtime?.environment === 'cloud_run' ? 'Cloud Run' : 'Local / API'}
+              </Badge>
+            </div>
+            <div>
+              Service: <code>{runtime?.service ?? 'first-milestones-agent'}</code> · Revision:{' '}
+              <code>{runtime?.revision ?? '—'}</code>
+            </div>
+            <div>
+              Model: <code>{runtime?.model ?? 'gemini-2.5-pro'}</code> · Region:{' '}
+              <code>{runtime?.region ?? 'us-central1'}</code>
+            </div>
+            <div className="pt-1 flex gap-3">
+              <a
+                href={`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080'}/docs`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+              >
+                API Docs (/docs) <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href={`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080'}/api/health`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+              >
+                Health JSON <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
-          <div>
-            <strong>• Frontend Service (`frontend/`):</strong> Set <code>NEXT_PUBLIC_API_BASE_URL</code> to the
-            deployed Cloud Run backend URL and <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> for live transit maps.
+
+          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div className="font-bold text-slate-900 flex items-center justify-between">
+              <span>Frontend Web Service</span>
+              <Badge variant="outline" className="text-[10px]">Next.js 16 · Port 8080</Badge>
+            </div>
+            <div>
+              Service: <code>first-milestones-ui</code> · Region: <code>us-central1</code>
+            </div>
+            <div>
+              Origin:{' '}
+              <code>{typeof window !== 'undefined' ? window.location.origin : 'https://first-milestones-ui-qpkluuld7q-uc.a.run.app'}</code>
+            </div>
+            <div>
+              API Target: <code>{process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080'}</code>
+            </div>
           </div>
-          <div>
-            <strong>• BigQuery Graph Reservation:</strong> <code>qwiklabs-gcp-00-9d0f65cb47af:US.a4i-graph</code>{' '}
-            (Enterprise, 0 baseline, 50 autoscale slots).
+
+          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div className="font-bold text-slate-900 flex items-center justify-between">
+              <span>BigQuery &amp; Vertex AI</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            </div>
+            <div>
+              Project: <code>{runtime?.project_id ?? 'qwiklabs-gcp-00-9d0f65cb47af'}</code>
+            </div>
+            <div>
+              Dataset: <code>a4i_early_intervention</code> · Reservation: <code>US.a4i-graph</code>
+            </div>
+            <div>
+              IAM Roles: <code>bigquery.jobUser</code>, <code>bigquery.dataViewer</code>, <code>aiplatform.user</code>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div className="font-bold text-slate-900 flex items-center justify-between">
+              <span>CI/CD Pipeline</span>
+              <GitBranch className="w-3.5 h-3.5 text-slate-500" />
+            </div>
+            <div>
+              Workflow: <code>.github/workflows/deploy-cloudrun.yml</code> (push to <code>main</code>)
+            </div>
+            <div>
+              Registry: <code>us-central1-docker.pkg.dev/.../cloud-run-source-deploy</code>
+            </div>
+            <div className="pt-1">
+              <a
+                href="https://github.com/nikolas-greenwald/agents-for-impact-table-9/actions"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+              >
+                View GitHub Actions Runs <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -6,6 +6,10 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: deploy-cloudrun-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   GCP_PROJECT: ${{ secrets.GCP_PROJECT_ID || 'qwiklabs-gcp-00-9d0f65cb47af' }}
   GCP_REGION: us-central1

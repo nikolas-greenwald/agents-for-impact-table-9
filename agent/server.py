@@ -139,7 +139,15 @@ async def health_check():
         "bigquery": bq_status,
         "error": error_msg,
         "target_state": default_settings.target_state,
-        "dataset": default_settings.dataset_id
+        "dataset": default_settings.dataset_id,
+        "runtime": {
+            "environment": "cloud_run" if os.getenv("K_SERVICE") else "local",
+            "service": os.getenv("K_SERVICE", "local-uvicorn"),
+            "revision": os.getenv("K_REVISION", "local-dev"),
+            "project_id": os.getenv("GOOGLE_CLOUD_PROJECT", default_settings.project_id),
+            "region": os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1"),
+            "model": os.getenv("GEMINI_MODEL", "gemini-2.5-pro"),
+        },
     }
 
 # ----------------------------------------------------
