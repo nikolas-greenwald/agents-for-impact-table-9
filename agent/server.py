@@ -119,6 +119,7 @@ adk_runner = Runner(
     auto_create_session=True
 )
 
+@app.get("/api/health")
 @app.get("/healthz")
 async def health_check():
     """Liveness & readiness probe for Cloud Run and local dev."""

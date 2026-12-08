@@ -19,7 +19,7 @@ export default function StatusView({ onBack }: { onBack: () => void }) {
   const [running, setRunning] = useState(false);
   const [lastChecked, setLastChecked] = useState<string>('—');
   const [checks, setChecks] = useState<CheckItem[]>([
-    { id: 'adk', name: 'ADK FastAPI Server (/healthz)', detail: 'Checking...', status: 'checking', icon: Server },
+    { id: 'adk', name: 'ADK FastAPI Server (/api/health)', detail: 'Checking...', status: 'checking', icon: Server },
     { id: 'bq', name: 'BigQuery ReferralGraph (ISO GQL)', detail: 'Checking...', status: 'checking', icon: Database },
     { id: 'maps', name: 'Google Maps Directions Embed', detail: 'Checking...', status: 'checking', icon: MapPin },
     { id: 'cloudrun', name: 'Cloud Run Readiness (agent/Dockerfile)', detail: 'Checking...', status: 'checking', icon: Cloud },
@@ -29,23 +29,23 @@ export default function StatusView({ onBack }: { onBack: () => void }) {
     setRunning(true);
     const base = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
 
-    // 1. Check /healthz
+    // 1. Check /api/health (Cloud Run GFE reserves /healthz)
     let adkItem: CheckItem = {
       id: 'adk',
-      name: 'ADK FastAPI Server (/healthz)',
+      name: 'ADK FastAPI Server (/api/health)',
       detail: 'Not reachable on ' + base,
       status: 'degraded',
       icon: Server,
     };
     const t0 = performance.now();
     try {
-      const res = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(3000) });
+      const res = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(8000) });
       const ms = Math.round(performance.now() - t0);
       if (res.ok) {
         const data = await res.json();
         adkItem = {
           id: 'adk',
-          name: 'ADK FastAPI Server (/healthz)',
+          name: 'ADK FastAPI Server (/api/health)',
           detail: `Healthy · State: ${data.target_state || 'MS'} · Dataset: ${data.dataset || 'a4i_early_intervention'}`,
           status: 'operational',
           latencyMs: ms,
