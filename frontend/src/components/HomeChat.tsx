@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { ChatMessage, IntakePayload } from '@/lib/types';
-import { sendChatToAgent } from '@/lib/mockApi';
+import { sendChatToAgent } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import ChatMarkdown from '@/components/ChatMarkdown';

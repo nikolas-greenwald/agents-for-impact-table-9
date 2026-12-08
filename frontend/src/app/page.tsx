@@ -6,7 +6,7 @@ import HomeChat from '@/components/HomeChat';
 import MultiStepIntake from '@/components/MultiStepIntake';
 import StatusView from '@/components/StatusView';
 import TriageWorkspace from '@/components/TriageWorkspace';
-import { buildMockBrief, checkBackendHealth, sendChatToAgent } from '@/lib/mockApi';
+import { buildMockBrief, checkBackendHealth, sendChatToAgent } from '@/lib/api';
 import { ChatMessage, IntakePayload, StructuredBrief } from '@/lib/types';
 import { Bot, FileText } from 'lucide-react';
 import HopscotchLogo from '@/components/HopscotchLogo';
@@ -285,6 +285,7 @@ export default function HomePage() {
 
           {view === 'case' && (
             <TriageWorkspace
+              key={activeId || sessionId}
               lang={lang}
               intake={intake}
               onUpdateIntake={setIntake}

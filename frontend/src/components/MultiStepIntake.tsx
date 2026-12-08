@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { IntakePayload } from '@/lib/types';
-import { MS_TRACTS } from '@/lib/mockApi';
+import { MS_TRACTS } from '@/lib/api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

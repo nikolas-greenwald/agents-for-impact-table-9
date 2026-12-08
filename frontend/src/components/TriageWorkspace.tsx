@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChatMessage, IntakePayload, PathwaySummary, StructuredBrief } from '@/lib/types';
-import { buildGoogleMapsTransitUrl, MS_TRACTS, sendChatToAgent } from '@/lib/mockApi';
+import { buildGoogleMapsTransitUrl, MS_TRACTS, sendChatToAgent } from '@/lib/api';
 import VisxGraphDiff from './VisxGraphDiff';
 import VisxClockChart from './VisxClockChart';
 import ChatMarkdown from './ChatMarkdown';
@@ -60,6 +60,14 @@ export default function TriageWorkspace({
   const [activeTab, setActiveTab] = useState<'chat' | 'routes' | 'visuals' | 'equity' | 'map'>('chat');
   const [editingProfile, setEditingProfile] = useState(false);
   const [draft, setDraft] = useState<IntakePayload>(intake);
+
+  useEffect(() => {
+    setMessages(initialMessages);
+    setBrief(initialBrief);
+    setDraft(intake);
+    setSource(apiSource);
+    setSelectedRouteId('r1');
+  }, [initialBrief, initialMessages, intake, apiSource]);
 
   const allRoutes: PathwaySummary[] = [brief.recommended_pathway, ...brief.alternative_pathways];
   const selectedValid = allRoutes.find((r) => r.id === selectedRouteId);
