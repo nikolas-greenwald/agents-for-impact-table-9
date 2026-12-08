@@ -21,6 +21,11 @@ credentials.json
 .DS_Store
 Thumbs.db
 
+# ADK
+agent/.adk/
+.adk/
+
+
 # Ad-hoc scratch exports (keep starter data/*.parquet tracked)
 *.parquet
 !data/*.parquet
