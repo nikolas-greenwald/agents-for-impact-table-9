@@ -10,6 +10,9 @@ from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
+_CACHED_TOOLSET = None
+_CHECKED_CREDENTIALS = False
+
 def _get_auth_headers(readonly_context: Any = None) -> Dict[str, str]:
     """
     Dynamically generates OAuth Bearer token and project headers for the BigQuery MCP server.
@@ -54,6 +57,19 @@ def get_bigquery_mcp_toolset() -> Optional[Any]:
     - list_table_ids: List tables in a dataset
     - get_table_info: Inspect table schema, row counts, and partitioning
     """
+    global _CACHED_TOOLSET, _CHECKED_CREDENTIALS
+    if _CHECKED_CREDENTIALS:
+        return _CACHED_TOOLSET
+
+    _CHECKED_CREDENTIALS = True
+    
+    # Fast check: If no credentials path and no gcloud config, avoid metadata timeout
+    cred_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+    has_gcloud = os.path.exists(os.path.expanduser("~/.config/gcloud/application_default_credentials.json"))
+    if not cred_path and not has_gcloud and not os.environ.get("BIGQUERY_MCP_ENABLED"):
+        logger.info("No local Application Default Credentials found; skipping remote BigQuery MCP.")
+        return None
+
     mcp_url = os.environ.get("BIGQUERY_MCP_URL", "https://bigquery.googleapis.com/mcp")
     try:
         from google.adk.tools import McpToolset
@@ -71,6 +87,7 @@ def get_bigquery_mcp_toolset() -> Optional[Any]:
             tool_list_cache_ttl_seconds=300.0,
         )
         logger.info(f"Successfully configured BigQuery remote McpToolset at {mcp_url}.")
+        _CACHED_TOOLSET = toolset
         return toolset
 
     except Exception as e:
@@ -79,4 +96,3 @@ def get_bigquery_mcp_toolset() -> Optional[Any]:
             "BigQuery operations will proceed via BigQueryGraphClient."
         )
         return None
-

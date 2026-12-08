@@ -21,6 +21,7 @@ except ImportError:
                 self.kwargs = kwargs
 
 from first_milestones.tools.equity_audit import run_post_output_equity_audit
+from first_milestones.mcp_tools import get_bigquery_mcp_toolset
 
 EQUITY_AGENT_SYSTEM_PROMPT = """
 You are the First Milestones Equity Auditor and Brief Synthesis Specialist.
@@ -45,10 +46,15 @@ OPERATIONAL RESPONSIBILITIES:
 
 def create_equity_auditor_agent(model_name: str = "gemini-2.5-pro") -> Agent:
     """Factory to instantiate the isolated Equity & Brief Subagent."""
+    tools = [run_post_output_equity_audit]
+    mcp_toolset = get_bigquery_mcp_toolset()
+    if mcp_toolset:
+        tools.append(mcp_toolset)
+        
     return Agent(
         name="equity_auditor_agent",
         model=model_name,
         instruction=EQUITY_AGENT_SYSTEM_PROMPT,
         description="Subagent that performs demographic equity audits and caregiver brief synthesis after routing.",
-        tools=[run_post_output_equity_audit]
+        tools=tools
     )

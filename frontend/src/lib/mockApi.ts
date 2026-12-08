@@ -338,6 +338,7 @@ export async function sendChatToAgent(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         session_id: sessionId,
+        user_id: 'ms-coordinator',
         message,
         tract_geoid: intake.home_tract_geoid,
         child_age_months: intake.child_age_months,
