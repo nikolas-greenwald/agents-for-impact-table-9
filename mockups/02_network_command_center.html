@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>First Milestones — Network &amp; Bottleneck Command Center (MS)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #263244;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --red: #f87171;
+      --green: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 24px;
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .topbar h1 { font-size: 18px; font-weight: 700; }
+    .tag {
+      font-size: 11px; padding: 4px 10px; border-radius: 999px;
+      background: var(--panel-2); color: var(--amber); border: 1px solid var(--border);
+    }
+    .kpi-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .num { font-size: 26px; font-weight: 700; margin: 4px 0; }
+    .kpi .sub { font-size: 11px; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+    }
+    .panel h2 { font-size: 14px; color: var(--blue); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+    svg { width: 100%; height: 280px; background: #0f172a; border-radius: 8px; border: 1px solid var(--border); }
+    .sim-box {
+      background: var(--panel-2); border-radius: 8px; padding: 14px; margin-top: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .btn {
+      background: var(--blue); color: #0b1120; border: none; padding: 9px 14px;
+      border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .btn.active { background: var(--green); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>ReferralGraph Network Command Center · Mississippi (MS)</h1>
+      <p style="font-size:12px;color:var(--muted);margin-top:2px;">BigQuery Property Graph (ISO GQL -{2,4}-&gt; correlated on case_chain_id)</p>
+    </div>
+    <span class="tag">100% Synthetic Providers &amp; Logs · Real US Census ACS Tracts</span>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="label">Upper Delta Timely IFSP</div>
+      <div class="num" style="color:var(--red);" id="kpiRate">52.5%</div>
+      <div class="sub">SYN-PARTC-MS-01 (vs 65.8% Hinds)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">4-Hop Breached Chains (&gt;45d)</div>
+      <div class="num" style="color:var(--red);" id="kpiBreach">26 / 44</div>
+      <div class="sub" id="kpiAvg">Avg 72.8 days (100% breach at 4 hops)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Paper-Fax Handoff Edges</div>
+      <div class="num" style="color:var(--amber);" id="kpiFax">70 / 149</div>
+      <div class="sub">19.7d avg wait vs 13.3d e-portal</div>
+    </div>
+    <div class="kpi">
+      <div class="label">2-Hop / 3-Hop Electronic Chains</div>
+      <div class="num" style="color:var(--green);">18 / 18</div>
+      <div class="sub">0 breaches (20.4d – 38.4d avg)</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Multi-Hop Referral Graph &amp; Counterfactual Simulator</h2>
+      <svg viewBox="0 0 680 260">
+        <!-- Edges -->
+        <line id="e1" x1="90" y1="80" x2="250" y2="80" stroke="#f87171" stroke-width="3" stroke-dasharray="6,4" />
+        <line id="e2" x1="250" y1="80" x2="430" y2="80" stroke="#f87171" stroke-width="3" stroke-dasharray="6,4" />
+        <line id="e3" x1="430" y1="80" x2="430" y2="185" stroke="#f87171" stroke-width="3" />
+        <line id="e4" x1="430" y1="185" x2="600" y2="185" stroke="#34d399" stroke-width="3" />
+
+        <!-- Direct healthy path -->
+        <line x1="90" y1="80" x2="250" y2="185" stroke="#34d399" stroke-width="2.5" opacity="0.7" />
+        <line x1="250" y1="185" x2="430" y2="185" stroke="#34d399" stroke-width="2.5" opacity="0.7" />
+
+        <!-- Labels -->
+        <text id="l1" x="145" y="68" fill="#f87171" font-size="11">fax (14d)</text>
+        <text id="l2" x="315" y="68" fill="#f87171" font-size="11">fax (23d)</text>
+        <text id="l3" x="440" y="138" fill="#f87171" font-size="11">BOUNCE: Bilingual/Cap (22d)</text>
+        <text x="485" y="175" fill="#34d399" font-size="11">e-portal (14d)</text>
+        <text x="180" y="210" fill="#34d399" font-size="11">Healthy 2–3 hop EHR path (20–38d)</text>
+
+        <!-- Nodes -->
+        <circle cx="90" cy="80" r="24" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+        <text x="90" y="84" text-anchor="middle" fill="#f1f5f9" font-size="10">Clinic</text>
+
+        <circle cx="250" cy="80" r="26" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5" />
+        <text x="250" y="78" text-anchor="middle" fill="#f1f5f9" font-size="10">MS-011</text>
+        <text x="250" y="90" text-anchor="middle" fill="#fbbf24" font-size="9">Fax Hub</text>
+
+        <circle cx="430" cy="80" r="26" fill="#3f1d24" stroke="#f87171" stroke-width="2.5" />
+        <text x="430" y="78" text-anchor="middle" fill="#f1f5f9" font-size="10">MS-015</text>
+        <text x="430" y="90" text-anchor="middle" fill="#f87171" font-size="9">Bounce</text>
+
+        <circle cx="250" cy="185" r="24" fill="#064e3b" stroke="#34d399" stroke-width="2" />
+        <text x="250" y="189" text-anchor="middle" fill="#f1f5f9" font-size="10">EHR Hub</text>
+
+        <circle cx="430" cy="185" r="24" fill="#064e3b" stroke="#34d399" stroke-width="2" />
+        <text x="430" y="189" text-anchor="middle" fill="#f1f5f9" font-size="10">Bilingual</text>
+
+        <circle cx="600" cy="185" r="24" fill="#1e293b" stroke="#34d399" stroke-width="2" />
+        <text x="600" y="189" text-anchor="middle" fill="#f1f5f9" font-size="10">Therapy</text>
+      </svg>
+
+      <div class="sim-box">
+        <div>
+          <div style="font-size:13px;font-weight:700;">Counterfactual Fix: Upgrade MS-011 &amp; MS-015 from <code>paper_fax</code> to <code>ehr_electronic_portal</code></div>
+          <div style="font-size:12px;color:var(--muted);" id="simDesc">Click to simulate removing blind fax routing &amp; Hop-3 bilingual bounces.</div>
+        </div>
+        <button class="btn" id="simBtn" onclick="toggleSim()">Simulate Fix</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Top MS Bounce Hubs (Breached Chains)</h2>
+      <table>
+        <thead>
+          <tr><th>Node ID</th><th>Breaches</th><th>Fax Out</th><th>Bounces</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="dot" style="background:var(--red)"></span>SYN-PROV-MS-025</td><td>8</td><td>0</td><td>8</td></tr>
+          <tr><td><span class="dot" style="background:var(--red)"></span>SYN-PROV-MS-015</td><td>7</td><td>7</td><td>5</td></tr>
+          <tr><td><span class="dot" style="background:var(--red)"></span>SYN-PROV-MS-016</td><td>7</td><td>7</td><td>5</td></tr>
+          <tr><td><span class="dot" style="background:var(--amber)"></span>SYN-PROV-MS-011</td><td>7</td><td>7</td><td>0</td></tr>
+          <tr><td><span class="dot" style="background:var(--amber)"></span>SYN-PROV-MS-012</td><td>7</td><td>7</td><td>0</td></tr>
+          <tr><td><span class="dot" style="background:var(--red)"></span>SYN-PROV-MS-014</td><td>6</td><td>6</td><td>4</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:11px;color:var(--muted);margin-top:12px;">
+        <strong>Key Insight:</strong> MS-011 and MS-012 show <strong>0</strong> bounces themselves, so flat tables miss them—yet their <code>paper_fax</code> handoffs feed downstream Hop-3 bounces.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    let simulated = false;
+    function toggleSim() {
+      simulated = !simulated;
+      const btn = document.getElementById('simBtn');
+      if (simulated) {
+        btn.classList.add('active');
+        btn.textContent = 'Reset Baseline';
+        document.getElementById('kpiBreach').textContent = '8 / 44';
+        document.getElementById('kpiBreach').style.color = '#34d399';
+        document.getElementById('kpiAvg').textContent = '18 bilingual-bounce chains drop <=45d';
+        document.getElementById('kpiFax').textContent = '0 / 149';
+        document.getElementById('kpiFax').style.color = '#34d399';
+        document.getElementById('e1').setAttribute('stroke', '#34d399');
+        document.getElementById('e1').removeAttribute('stroke-dasharray');
+        document.getElementById('e2').setAttribute('stroke', '#34d399');
+        document.getElementById('e2').removeAttribute('stroke-dasharray');
+        document.getElementById('e3').setAttribute('opacity', '0.2');
+        document.getElementById('l1').textContent = 'e-portal (7d)';
+        document.getElementById('l1').setAttribute('fill', '#34d399');
+        document.getElementById('l2').textContent = 'e-portal (14d)';
+        document.getElementById('l2').setAttribute('fill', '#34d399');
+        document.getElementById('l3').textContent = 'Bounce avoided!';
+        document.getElementById('l3').setAttribute('fill', '#34d399');
+      } else {
+        location.reload();
+      }
+    }
+  </script>
+</body>
+</html>

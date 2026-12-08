@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>First Milestones — ADK Agent + Live Brief Canvas (MS)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --ok: #059669;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 54px 1fr;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { font-size: 15px; font-weight: 700; }
+    .pill { font-size: 11px; background: #eff6ff; color: var(--accent); padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+    .split {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      overflow: hidden;
+    }
+    .chat-pane {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 14px;
+    }
+    .messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+    .msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; max-width: 92%; }
+    .msg.user { background: var(--accent); color: #fff; align-self: flex-end; }
+    .msg.agent { background: #f1f5f9; color: var(--text); align-self: flex-start; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .chip {
+      font-size: 11px; padding: 5px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .input-row { display: flex; gap: 8px; }
+    .input-row input {
+      flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+    }
+    .input-row button {
+      background: var(--accent); color: #fff; border: none; padding: 0 16px; border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+    .brief-pane { padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .brief-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+    }
+    .brief-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 8px; }
+    .step-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    .step-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>First Milestones · ADK Copilot &amp; 45-Day Brief Canvas (MS)</h1>
+    <span class="pill">BigQuery MCP + ISO GQL Tool · 100% Synthetic Network</span>
+  </header>
+
+  <div class="split">
+    <!-- Left: Conversational ADK Agent -->
+    <section class="chat-pane">
+      <div class="messages" id="msgs">
+        <div class="msg user">
+          A 22-month-old in MS tract 28133950200 needs a Spanish-bilingual speech/autism evaluation under Medicaid. Family has no vehicle. Where should I route them?
+        </div>
+        <div class="msg agent">
+          <strong>ADK Triage Agent:</strong> I ran <code>ReferralGraph</code> (<code>-{2,4}-&gt;</code>) for MS. Do <strong>not</strong> route through <code>SYN-PROV-MS-011 &rarr; MS-015</code> (73-day <code>paper_fax</code> + bilingual bounce).<br/><br/>
+          Instead, use the <strong>26-day electronic path</strong> on the right (all 3 nodes accept Medicaid, offer Spanish services, and use <code>ehr_electronic_portal</code>).
+        </div>
+      </div>
+
+      <div class="chips">
+        <button class="chip" onclick="ask('Why did CHAIN-MS-003 breach 45 days?')">Why did CHAIN-MS-003 breach?</button>
+        <button class="chip" onclick="ask('Simulate fixing MS-015 paper fax')">Simulate fixing MS-015</button>
+        <button class="chip" onclick="ask('Run Equity Audit for 28133950200')">Run Equity Audit</button>
+      </div>
+
+      <div class="input-row">
+        <input id="q" placeholder="Ask the Part C Triage Agent..." />
+        <button onclick="send()">Send</button>
+      </div>
+    </section>
+
+    <!-- Right: Live 45-Day Pathway & Bottleneck Brief -->
+    <section class="brief-pane">
+      <div class="brief-card" style="border-left:4px solid var(--ok);">
+        <h3>1. Recommended &le;45-Day Pathway (26 Days Total)</h3>
+        <div class="step-row"><span><strong>Hop 1:</strong> Screening Clinic &rarr; EHR Intake</span><span>6 days (ehr_electronic_portal)</span></div>
+        <div class="step-row"><span><strong>Hop 2:</strong> Intake &rarr; Bilingual Eval Hub (Medicaid OK)</span><span>11 days (ehr_electronic_portal)</span></div>
+        <div class="step-row"><span><strong>Hop 3:</strong> Eval Hub &rarr; Speech/Autism Therapy Vendor</span><span>9 days (ehr_electronic_portal)</span></div>
+      </div>
+
+      <div class="brief-card" style="border-left:4px solid var(--bad);">
+        <h3>2. Avoided Bounce Pattern (MS 4-Hop Breaches)</h3>
+        <p style="font-size:13px;">26 of 44 chains in MS hit 4 hops (avg <strong>72.8 days</strong>) due to <code>paper_fax</code> (19.7d/hop) + Hop-3 <em>Bilingual Slot Unavailable</em> (23.7d) or Hop-4 <em>Medicaid Credential Hold</em> (17.6d).</p>
+      </div>
+
+      <div class="brief-card">
+        <h3>3. Post-Output Equity Audit (Tract 28133950200)</h3>
+        <p style="font-size:13px;">Zero-vehicle household flag active: selected eval hub is within <strong>9.4 km</strong> (tele-evaluation backup available). Regional Delta timely IFSP baseline is <strong>52.5%–53.3%</strong>.</p>
+      </div>
+
+      <div class="brief-card">
+        <h3>4. Caregiver Action Note (English / Español)</h3>
+        <p style="font-size:13px;margin-bottom:6px;"><strong>EN:</strong> Your child's referral was sent electronically. Expect an evaluation within 17 days with a Spanish-speaking Medicaid provider.</p>
+        <p style="font-size:13px;"><strong>ES:</strong> Su referencia se envió electrónicamente. Su cita de evaluación será dentro de 17 días con un proveedor bilingüe que acepta Medicaid.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function ask(text) {
+      document.getElementById('q').value = text;
+      send();
+    }
+    function send() {
+      const inp = document.getElementById('q');
+      const val = inp.value.trim();
+      if (!val) return;
+      const msgs = document.getElementById('msgs');
+      msgs.innerHTML += '<div class="msg user">' + val + '</div>';
+      msgs.innerHTML += '<div class="msg agent"><strong>ADK Agent:</strong> Queried <code>a4i_early_intervention.ReferralGraph</code> for MS — updated the 45-Day Brief on the right.</div>';
+      inp.value = '';
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+  </script>
+</body>
+</html>
