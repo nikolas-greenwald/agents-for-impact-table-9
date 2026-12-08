@@ -25,6 +25,14 @@ Thumbs.db
 agent/.adk/
 .adk/
 
+# Node / Next.js
+node_modules/
+.next/
+frontend/.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
 
 # Ad-hoc scratch exports (keep starter data/*.parquet tracked)
 *.parquet

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import AppSidebar, { HistoryEntry } from '@/components/AppSidebar';
 import HomeChat from '@/components/HomeChat';
 import MultiStepIntake from '@/components/MultiStepIntake';
+import StatusView from '@/components/StatusView';
 import TriageWorkspace from '@/components/TriageWorkspace';
 import { buildMockBrief, checkBackendHealth, sendChatToAgent } from '@/lib/mockApi';
 import { ChatMessage, IntakePayload, StructuredBrief } from '@/lib/types';
@@ -14,6 +15,7 @@ const DEFAULT_INTAKE: IntakePayload = {
   referral_date: '2026-12-08',
   child_age_months: 22,
   concern_domain: 'Social-Communication / Autism Screen',
+  home_address: '400 W Park Ave, Greenwood, MS 38930',
   home_tract_geoid: '28083950200',
   income_fpl_band: '<100% FPL',
   has_vehicle: false,
@@ -29,7 +31,8 @@ const DEFAULT_INTAKE: IntakePayload = {
 const STORAGE_KEY = 'first_milestones_history_v1';
 
 export default function HomePage() {
-  const [view, setView] = useState<'home' | 'intake' | 'case'>('home');
+  const [view, setView] = useState<'home' | 'intake' | 'case' | 'status'>('home');
+  const [lang, setLang] = useState<'en' | 'es'>('en');
   const [intake, setIntake] = useState<IntakePayload>(DEFAULT_INTAKE);
   const [brief, setBrief] = useState<StructuredBrief>(() => buildMockBrief(DEFAULT_INTAKE, false));
   const [homeMessages, setHomeMessages] = useState<ChatMessage[]>([]);
@@ -131,6 +134,35 @@ export default function HomePage() {
     }
   }
 
+  function handleToggleArchive(id: string) {
+    setHistory((prev) => {
+      const next = prev.map((h) => (h.id === id ? { ...h, archived: !h.archived } : h));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }
+
+  function handleDeleteHistory(id: string) {
+    setHistory((prev) => {
+      const next = prev.filter((h) => h.id !== id);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+    if (activeId === id) {
+      setActiveId(undefined);
+      if (view === 'home') setHomeMessages([]);
+      if (view === 'case') setView('intake');
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-100 text-slate-900">
       <header className="sticky top-0 z-30 backdrop-blur-md bg-slate-950/95 text-white px-4 sm:px-6 py-2.5 border-b border-slate-800 flex flex-col gap-3 md:grid md:grid-cols-3 md:items-center shadow-sm">
@@ -138,7 +170,9 @@ export default function HomePage() {
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-inner shrink-0">
             <Activity className="w-4 h-4 text-white" />
           </div>
-          <h1 className="text-base font-bold tracking-tight sm:text-lg">Early Intervention Referral Triage</h1>
+          <h1 className="text-base font-bold tracking-tight sm:text-lg">
+            {lang === 'es' ? 'Triaje de Intervención Temprana' : 'Early Intervention Referral Triage'}
+          </h1>
         </div>
 
         <nav
@@ -153,7 +187,7 @@ export default function HomePage() {
               view === 'home' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'
             }`}
           >
-            <Bot className="size-4 shrink-0" /> AI Assistant
+            <Bot className="size-4 shrink-0" /> {lang === 'es' ? 'Asistente IA' : 'AI Assistant'}
           </button>
           <button
             type="button"
@@ -163,24 +197,48 @@ export default function HomePage() {
               view !== 'home' ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:text-white'
             }`}
           >
-            <FileText className="size-4 shrink-0" /> Case Triage
+            <FileText className="size-4 shrink-0" /> {lang === 'es' ? 'Triaje de Casos' : 'Case Triage'}
           </button>
         </nav>
 
         <div className="hidden flex-wrap items-center gap-2 md:flex md:justify-self-end">
+          <div className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900 p-0.5 text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`px-2 py-0.5 rounded-full transition cursor-pointer ${
+                lang === 'en' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('es')}
+              className={`px-2 py-0.5 rounded-full transition cursor-pointer ${
+                lang === 'es' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              ES
+            </button>
+          </div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
-            100% [Synthetic] Providers &amp; Logs
+            {lang === 'es' ? '100% Datos [Sintéticos]' : '100% [Synthetic] Providers & Logs'}
           </span>
-          <span
-            className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full border ${
-              backendHealthy
-                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
-                : 'bg-slate-800 text-slate-300 border-slate-700'
+          <button
+            type="button"
+            onClick={() => setView('status')}
+            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full border transition cursor-pointer ${
+              view === 'status'
+                ? 'bg-emerald-600 text-white border-emerald-500'
+                : backendHealthy
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
+                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${backendHealthy ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}`} />
-            {backendHealthy ? 'ADK Live' : 'Mock Preview'}
-          </span>
+            {backendHealthy ? 'All Systems Operational' : 'System Status'}
+          </button>
         </div>
       </header>
 
@@ -188,16 +246,20 @@ export default function HomePage() {
       <div className="flex flex-col lg:flex-row w-full">
         <AppSidebar
           mode={view === 'home' ? 'chat' : 'case'}
+          lang={lang}
           history={history}
           activeId={activeId}
           onSelectHistory={handleSelectHistory}
           onNewChat={handleNewChat}
           onOpenIntake={() => setView('intake')}
+          onToggleArchive={handleToggleArchive}
+          onDeleteHistory={handleDeleteHistory}
         />
 
         <div className="flex-1 min-w-0">
           {view === 'home' && (
             <HomeChat
+              lang={lang}
               messages={homeMessages}
               onMessagesChange={handleHomeMessagesChange}
               onOpenIntake={() => setView('intake')}
@@ -210,6 +272,7 @@ export default function HomePage() {
 
           {view === 'intake' && (
             <MultiStepIntake
+              lang={lang}
               initialValue={intake}
               onSubmit={handleIntakeSubmit}
             />
@@ -217,6 +280,7 @@ export default function HomePage() {
 
           {view === 'case' && (
             <TriageWorkspace
+              lang={lang}
               intake={intake}
               onUpdateIntake={setIntake}
               initialBrief={brief}
@@ -225,6 +289,8 @@ export default function HomePage() {
               apiSource={apiSource}
             />
           )}
+
+          {view === 'status' && <StatusView onBack={() => setView('home')} />}
         </div>
       </div>
     </div>

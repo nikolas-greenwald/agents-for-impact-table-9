@@ -3,6 +3,7 @@ export interface IntakePayload {
   referral_date: string;
   child_age_months: number;
   concern_domain: string;
+  home_address: string;
   home_tract_geoid: string;
   income_fpl_band: string;
   has_vehicle: boolean;
@@ -25,6 +26,9 @@ export interface GraphHop {
   wait_days: number;
   reason: string;
   is_bounce?: boolean;
+  distance_km?: number;
+  target_lat?: number;
+  target_lon?: number;
 }
 
 export interface PathwaySummary {

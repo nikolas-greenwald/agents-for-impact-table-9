@@ -17,25 +17,46 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  Languages,
   MapPin,
   ShieldCheck,
   Stethoscope,
 } from 'lucide-react';
 
 const CONCERNS = [
-  { label: 'Social-Communication / Autism Screen', desc: 'Joint attention, social smile, autism screen' },
-  { label: 'Expressive Speech/Language', desc: 'First words, babbling, comprehension' },
-  { label: 'Motor Milestone Delay', desc: 'Sitting, crawling, walking, fine motor' },
-  { label: 'Feeding & Sensory', desc: 'Swallowing, oral motor, sensory processing' },
+  {
+    label: 'Social-Communication / Autism Screen',
+    labelEs: 'Comunicación Social / Detección de Autismo',
+    desc: 'Joint attention, social smile, autism screen',
+    descEs: 'Atención conjunta, sonrisa social, detección de autismo',
+  },
+  {
+    label: 'Expressive Speech/Language',
+    labelEs: 'Habla y Lenguaje Expresivo',
+    desc: 'First words, babbling, comprehension',
+    descEs: 'Primeras palabras, balbuceo, comprensión',
+  },
+  {
+    label: 'Motor Milestone Delay',
+    labelEs: 'Retraso Motor',
+    desc: 'Sitting, crawling, walking, fine motor',
+    descEs: 'Sentarse, gatear, caminar, motricidad fina',
+  },
+  {
+    label: 'Feeding & Sensory',
+    labelEs: 'Alimentación y Procesamiento Sensorial',
+    desc: 'Swallowing, oral motor, sensory processing',
+    descEs: 'Deglución, motor oral, procesamiento sensorial',
+  },
 ];
 
 export default function MultiStepIntake({
   initialValue,
   onSubmit,
+  lang = 'en',
 }: {
   initialValue: IntakePayload;
   onSubmit: (payload: IntakePayload) => void;
+  lang?: 'en' | 'es';
 }) {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<IntakePayload>(initialValue);
@@ -51,10 +72,10 @@ export default function MultiStepIntake({
   const agingOutUrgent = form.child_age_months >= 33;
 
   const steps = [
-    { num: 1, title: 'Child & Clock', icon: Baby },
-    { num: 2, title: 'Neighborhood', icon: MapPin },
-    { num: 3, title: 'Eligibility', icon: Stethoscope },
-    { num: 4, title: 'Review', icon: ShieldCheck },
+    { num: 1, title: lang === 'es' ? 'Niño y Plazo' : 'Child & Clock', icon: Baby },
+    { num: 2, title: lang === 'es' ? 'Vecindario' : 'Neighborhood', icon: MapPin },
+    { num: 3, title: lang === 'es' ? 'Elegibilidad' : 'Eligibility', icon: Stethoscope },
+    { num: 4, title: lang === 'es' ? 'Revisar' : 'Review', icon: ShieldCheck },
   ];
 
   return (
@@ -63,13 +84,17 @@ export default function MultiStepIntake({
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">New Early Intervention Referral</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              {lang === 'es' ? 'Nueva Derivación de Intervención Temprana' : 'New Early Intervention Referral'}
+            </h2>
             <p className="text-sm text-slate-500">
-              Complete the 4-step intake to find a &le;45-day pathway and avoid multi-hop fax bounces.
+              {lang === 'es'
+                ? 'Complete la admisión en 4 pasos para encontrar una ruta ≤45 días y evitar rebotes de fax.'
+                : 'Complete the 4-step intake to find a ≤45-day pathway and avoid multi-hop fax bounces.'}
             </p>
           </div>
           <Badge variant="outline" className="w-fit bg-white shadow-xs px-3 py-1 text-xs">
-            Step {step} of 4
+            {lang === 'es' ? `Paso ${step} de 4` : `Step ${step} of 4`}
           </Badge>
         </div>
         <Progress value={(step / 4) * 100} className="h-2 bg-slate-200" />
@@ -111,17 +136,25 @@ export default function MultiStepIntake({
       </div>
 
       {/* Main Wizard Card */}
-      <Card className="border-slate-200/80 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden bg-white">
+      <Card className="border-2 border-slate-300 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden bg-white">
         {step === 1 && (
           <>
             <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
-              <CardTitle className="text-lg">Child Profile &amp; 45-Day Statutory Clock</CardTitle>
-              <CardDescription>Set the referral date, child&apos;s age in months, and developmental concern.</CardDescription>
+              <CardTitle className="text-lg">
+                {lang === 'es' ? 'Perfil del Niño y Reloj Legal de 45 Días' : 'Child Profile & 45-Day Statutory Clock'}
+              </CardTitle>
+              <CardDescription>
+                {lang === 'es'
+                  ? 'Indique la fecha de derivación, la edad del niño en meses y el motivo principal.'
+                  : "Set the referral date, child's age in months, and developmental concern."}
+              </CardDescription>
             </CardHeader>
             <CardContent className="pt-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">State</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {lang === 'es' ? 'Estado' : 'State'}
+                  </label>
                   <input
                     value="Mississippi (MS)"
                     disabled
@@ -129,7 +162,9 @@ export default function MultiStepIntake({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Referral Date</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {lang === 'es' ? 'Fecha de Derivación' : 'Referral Date'}
+                  </label>
                   <input
                     type="date"
                     value={form.referral_date}
@@ -138,20 +173,30 @@ export default function MultiStepIntake({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Child Age (0–35 Months)</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {lang === 'es' ? 'Edad del Niño (0–35 Meses)' : 'Child Age (0–35 Months)'}
+                  </label>
                   <input
                     type="number"
                     min={0}
                     max={35}
+                    placeholder="0–35"
                     value={form.child_age_months}
-                    onChange={(e) => setForm({ ...form, child_age_months: Number(e.target.value) || 0 })}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        child_age_months: Math.min(35, Math.max(0, Number(e.target.value) || 0)),
+                      })
+                    }
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-2">Primary Developmental Concern</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-2">
+                  {lang === 'es' ? 'Motivo Principal del Desarrollo' : 'Primary Developmental Concern'}
+                </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {CONCERNS.map((c) => {
                     const selected = form.concern_domain === c.label;
@@ -166,8 +211,8 @@ export default function MultiStepIntake({
                             : 'border-slate-200 hover:border-slate-300 bg-white'
                         }`}
                       >
-                        <div className="text-sm font-semibold text-slate-900">{c.label}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">{c.desc}</div>
+                        <div className="text-sm font-semibold text-slate-900">{lang === 'es' ? c.labelEs : c.label}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{lang === 'es' ? c.descEs : c.desc}</div>
                       </button>
                     );
                   })}
@@ -176,10 +221,22 @@ export default function MultiStepIntake({
 
               <Alert variant={agingOutUrgent ? 'destructive' : 'default'} className="rounded-xl">
                 {agingOutUrgent ? <AlertTriangle className="h-4 w-4" /> : <Clock className="h-4 w-4 text-blue-600" />}
-                <AlertTitle>45-Day IDEA Part C Deadline: {dueDate}</AlertTitle>
+                <AlertTitle>
+                  {lang === 'es' ? `Fecha Límite IDEA Parte C (45 días): ${dueDate}` : `45-Day IDEA Part C Deadline: ${dueDate}`}
+                </AlertTitle>
                 <AlertDescription>
-                  Child is <strong>{form.child_age_months} months</strong> ({monthsLeft} months before Part C ends at
-                  36m).{agingOutUrgent && ' URGENT: Aging-out priority triggered.'}
+                  {lang === 'es' ? (
+                    <>
+                      El niño tiene <strong>{form.child_age_months} meses</strong> (faltan {monthsLeft} meses antes de que
+                      termine Parte C a los 36m).
+                      {agingOutUrgent && ' URGENTE: Prioridad por límite de edad activada.'}
+                    </>
+                  ) : (
+                    <>
+                      Child is <strong>{form.child_age_months} months</strong> ({monthsLeft} months before Part C ends at
+                      36m).{agingOutUrgent && ' URGENT: Aging-out priority triggered.'}
+                    </>
+                  )}
                 </AlertDescription>
               </Alert>
             </CardContent>
@@ -189,16 +246,51 @@ export default function MultiStepIntake({
         {step === 2 && (
           <>
             <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
-              <CardTitle className="text-lg">Neighborhood &amp; Household Access</CardTitle>
-              <CardDescription>Select the family&apos;s home tract and transportation availability.</CardDescription>
+              <CardTitle className="text-lg">
+                {lang === 'es' ? 'Vecindario y Acceso del Hogar' : 'Neighborhood & Household Access'}
+              </CardTitle>
+              <CardDescription>
+                {lang === 'es'
+                  ? 'Seleccione el tramo censal de la familia y disponibilidad de transporte.'
+                  : "Select the family's home tract and transportation availability."}
+              </CardDescription>
             </CardHeader>
             <CardContent className="pt-6 space-y-5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  {lang === 'es'
+                    ? 'Dirección de Casa o Ciudad y Código Postal (para Google Maps)'
+                    : 'Home Address or City & ZIP (for Google Maps Routing)'}
+                </label>
+                <input
+                  type="text"
+                  value={form.home_address}
+                  onChange={(e) => setForm({ ...form, home_address: e.target.value })}
+                  placeholder={lang === 'es' ? 'ej., 400 W Park Ave, Greenwood, MS 38930' : 'e.g., 400 W Park Ave, Greenwood, MS 38930'}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {lang === 'es'
+                    ? 'Opcional — solo se usa para trazar rutas en Google Maps (no se guarda en BigQuery).'
+                    : 'Optional — used only to plot exact driving/transit directions on Google Maps (never saved to BigQuery).'}
+                </p>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Home Neighborhood / Tract</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {lang === 'es' ? 'Vecindario / Tramo Censal' : 'Home Neighborhood / Tract'}
+                  </label>
                   <select
                     value={form.home_tract_geoid}
-                    onChange={(e) => setForm({ ...form, home_tract_geoid: e.target.value })}
+                    onChange={(e) => {
+                      const tract = MS_TRACTS.find((t) => t.geoid === e.target.value);
+                      setForm({
+                        ...form,
+                        home_tract_geoid: e.target.value,
+                        home_address: tract?.defaultAddress ?? form.home_address,
+                      });
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     {MS_TRACTS.map((t) => (
@@ -209,7 +301,9 @@ export default function MultiStepIntake({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Household Income Band</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {lang === 'es' ? 'Nivel de Ingresos del Hogar' : 'Household Income Band'}
+                  </label>
                   <select
                     value={form.income_fpl_band}
                     onChange={(e) => setForm({ ...form, income_fpl_band: e.target.value })}
@@ -235,9 +329,11 @@ export default function MultiStepIntake({
                 >
                   <Car className={`w-5 h-5 mt-0.5 shrink-0 ${!form.has_vehicle ? 'text-blue-600' : 'text-slate-400'}`} />
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">No Private Car</div>
+                    <div className="text-sm font-semibold text-slate-900">
+                      {lang === 'es' ? 'Sin Auto Propio' : 'No Private Car'}
+                    </div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      Prioritize hubs within 5.0 km.
+                      {lang === 'es' ? 'Priorizar centros a menos de 5.0 km.' : 'Prioritize hubs within 5.0 km.'}
                     </div>
                   </div>
                 </button>
@@ -253,9 +349,13 @@ export default function MultiStepIntake({
                 >
                   <CheckCircle2 className={`w-5 h-5 mt-0.5 shrink-0 ${form.public_transit_ok ? 'text-blue-600' : 'text-slate-400'}`} />
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">Public Transit OK</div>
+                    <div className="text-sm font-semibold text-slate-900">
+                      {lang === 'es' ? 'Acepta Transporte Público' : 'Public Transit OK'}
+                    </div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      Caregiver is comfortable taking bus/transit.
+                      {lang === 'es'
+                        ? 'El cuidador puede viajar en autobús o tránsito.'
+                        : 'Caregiver is comfortable taking bus/transit.'}
                     </div>
                   </div>
                 </button>
@@ -271,9 +371,13 @@ export default function MultiStepIntake({
                 >
                   <CheckCircle2 className={`w-5 h-5 mt-0.5 shrink-0 ${form.tele_eval_ok ? 'text-blue-600' : 'text-slate-400'}`} />
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">Tele-Eval OK</div>
+                    <div className="text-sm font-semibold text-slate-900">
+                      {lang === 'es' ? 'Acepta Tele-Evaluación' : 'Tele-Eval OK'}
+                    </div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      Allow remote evaluation if hubs are far.
+                      {lang === 'es'
+                        ? 'Permitir evaluación remota si los centros están lejos.'
+                        : 'Allow remote evaluation if hubs are far.'}
                     </div>
                   </div>
                 </button>
@@ -285,65 +389,65 @@ export default function MultiStepIntake({
         {step === 3 && (
           <>
             <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
-              <CardTitle className="text-lg">Language, Insurance &amp; Referral Method</CardTitle>
-              <CardDescription>Ensure bilingual, Medicaid, and electronic portal compatibility.</CardDescription>
+              <CardTitle className="text-lg">
+                {lang === 'es' ? 'Idioma, Seguro y Clínica de Origen' : 'Language, Insurance & Referral Method'}
+              </CardTitle>
+              <CardDescription>
+                {lang === 'es'
+                  ? 'Confirme compatibilidad bilingüe, Medicaid y portal electrónico.'
+                  : 'Ensure bilingual, Medicaid, and electronic portal compatibility.'}
+              </CardDescription>
             </CardHeader>
             <CardContent className="pt-6 space-y-5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  {lang === 'es'
+                    ? 'Dirección de Casa o Ciudad y Código Postal (para Google Maps)'
+                    : 'Home Address or City & ZIP (for Google Maps Routing)'}
+                </label>
+                <input
+                  type="text"
+                  value={form.home_address}
+                  onChange={(e) => setForm({ ...form, home_address: e.target.value })}
+                  placeholder={lang === 'es' ? 'ej., 400 W Park Ave, Greenwood, MS 38930' : 'e.g., 400 W Park Ave, Greenwood, MS 38930'}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {lang === 'es'
+                    ? 'Opcional — solo se usa para trazar rutas en Google Maps (no se guarda en BigQuery).'
+                    : 'Optional — used only to plot exact driving/transit directions on Google Maps (never saved to BigQuery).'}
+                </p>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Primary Home Language</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {lang === 'es' ? 'Idioma Principal del Hogar' : 'Primary Home Language'}
+                  </label>
                   <select
                     value={form.requires_bilingual ? 'spanish' : 'english'}
                     onChange={(e) => setForm({ ...form, requires_bilingual: e.target.value === 'spanish' })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
                   >
-                    <option value="spanish">Spanish (Bilingual Evaluator Needed)</option>
-                    <option value="english">English</option>
+                    <option value="spanish">
+                      {lang === 'es' ? 'Español (Requiere Evaluador Bilingüe)' : 'Spanish (Bilingual Evaluator Needed)'}
+                    </option>
+                    <option value="english">{lang === 'es' ? 'Inglés' : 'English'}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Referring Clinic</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {lang === 'es' ? 'Clínica que Deriva' : 'Referring Clinic'}
+                  </label>
                   <select
                     value={form.source_provider_id}
                     onChange={(e) => setForm({ ...form, source_provider_id: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
                   >
-                    <option value="SYN-PROV-MS-003">SYN-PROV-MS-003 (Screening Clinic)</option>
-                    <option value="SYN-PROV-MS-001">SYN-PROV-MS-001 (Screening Clinic)</option>
+                    <option value="SYN-PROV-MS-003">Delta Pediatric Screening Clinic #03 (SYN-PROV-MS-003)</option>
+                    <option value="SYN-PROV-MS-001">Upper Delta Screening Clinic #01 (SYN-PROV-MS-001)</option>
                     <option value="DIRECT">Direct Family / Self-Referral</option>
                   </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-2">Referral Transmission Method</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {[
-                    { id: 'ehr_electronic_portal', title: 'Electronic Portal', sub: 'Fastest · Recommended' },
-                    { id: 'paper_fax', title: 'Paper Fax', sub: 'High bounce risk' },
-                    { id: 'phone_voicemail', title: 'Phone / Voicemail', sub: 'Manual follow-up' },
-                  ].map((ch) => {
-                    const selected = form.transmission_channel === ch.id;
-                    return (
-                      <button
-                        key={ch.id}
-                        type="button"
-                        onClick={() =>
-                          setForm({ ...form, transmission_channel: ch.id as IntakePayload['transmission_channel'] })
-                        }
-                        className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                          selected
-                            ? ch.id === 'paper_fax'
-                              ? 'border-red-500 bg-red-50 ring-2 ring-red-500/15'
-                              : 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/15'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="text-sm font-semibold text-slate-900">{ch.title}</div>
-                        <div className="text-xs text-slate-500">{ch.sub}</div>
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
 
@@ -358,7 +462,9 @@ export default function MultiStepIntake({
                   }`}
                 >
                   <ShieldCheck className={`w-5 h-5 ${form.requires_medicaid ? 'text-blue-600' : 'text-slate-400'}`} />
-                  <span className="text-sm font-semibold text-slate-900">Medicaid Coverage Required</span>
+                  <span className="text-sm font-semibold text-slate-900">
+                    {lang === 'es' ? 'Requiere Cobertura Medicaid' : 'Medicaid Coverage Required'}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -369,21 +475,12 @@ export default function MultiStepIntake({
                       : 'border-slate-200 bg-white'
                   }`}
                 >
-                  <Languages className={`w-5 h-5 ${form.part_c_only ? 'text-blue-600' : 'text-slate-400'}`} />
-                  <span className="text-sm font-semibold text-slate-900">Part C Enrolled Providers Only</span>
+                  <CheckCircle2 className={`w-5 h-5 ${form.part_c_only ? 'text-blue-600' : 'text-slate-400'}`} />
+                  <span className="text-sm font-semibold text-slate-900">
+                    {lang === 'es' ? 'Solo Proveedores Inscritos en Parte C' : 'Part C Enrolled Providers Only'}
+                  </span>
                 </button>
               </div>
-
-              {form.transmission_channel === 'paper_fax' && (
-                <Alert variant="destructive" className="rounded-xl">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>High Bounce Risk</AlertTitle>
-                  <AlertDescription>
-                    Paper fax historically triggers 100% of 4-hop breaches in MS (72.8d avg). Our assistant will
-                    recommend an electronic pathway instead.
-                  </AlertDescription>
-                </Alert>
-              )}
             </CardContent>
           </>
         )}
@@ -391,22 +488,100 @@ export default function MultiStepIntake({
         {step === 4 && (
           <>
             <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
-              <CardTitle className="text-lg">Review &amp; Find Best &le;45-Day Route</CardTitle>
-              <CardDescription>Confirm the referral details below to launch the triage workspace.</CardDescription>
+              <CardTitle className="text-lg">
+                {lang === 'es' ? 'Revisar y Buscar Mejor Ruta ≤45 Días' : 'Review & Find Best ≤45-Day Route'}
+              </CardTitle>
+              <CardDescription>
+                {lang === 'es'
+                  ? 'Confirme los datos de derivación para abrir el espacio de triaje.'
+                  : 'Confirm the referral details below to launch the triage workspace.'}
+              </CardDescription>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-5 text-sm">
-                <div><span className="text-slate-500">State:</span> <strong>Mississippi (MS)</strong></div>
-                <div><span className="text-slate-500">Referral Date:</span> <strong>{form.referral_date}</strong></div>
-                <div><span className="text-slate-500">Child Age:</span> <strong>{form.child_age_months} months</strong></div>
-                <div><span className="text-slate-500">Concern:</span> <strong>{form.concern_domain}</strong></div>
-                <div><span className="text-slate-500">Neighborhood Tract:</span> <strong>{form.home_tract_geoid}</strong></div>
-                <div><span className="text-slate-500">Income Band:</span> <strong>{form.income_fpl_band}</strong></div>
-                <div><span className="text-slate-500">Language:</span> <strong>{form.requires_bilingual ? 'Spanish (Bilingual)' : 'English'}</strong></div>
-                <div><span className="text-slate-500">Referring Clinic:</span> <strong>{form.source_provider_id}</strong></div>
-                <div><span className="text-slate-500">Medicaid:</span> <strong>{form.requires_medicaid ? 'Yes' : 'No'}</strong></div>
-                <div><span className="text-slate-500">Zero-Vehicle:</span> <strong>{!form.has_vehicle ? 'Yes' : 'No'}</strong></div>
-                <div><span className="text-slate-500">Public Transit OK:</span> <strong>{form.public_transit_ok ? 'Yes' : 'No'}</strong></div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Estado:' : 'State:'}</span>{' '}
+                  <strong>Mississippi (MS)</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Fecha de Derivación:' : 'Referral Date:'}</span>{' '}
+                  <strong>{form.referral_date}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Edad del Niño:' : 'Child Age:'}</span>{' '}
+                  <strong>
+                    {form.child_age_months} {lang === 'es' ? 'meses' : 'months'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Motivo:' : 'Concern:'}</span>{' '}
+                  <strong>{form.concern_domain}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Dirección:' : 'Home Address:'}</span>{' '}
+                  <strong>
+                    {form.home_address.trim() ||
+                      (lang === 'es' ? 'Usando centro del tramo censal' : 'Using census tract center')}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Tramo Censal:' : 'Neighborhood Tract:'}</span>{' '}
+                  <strong>{form.home_tract_geoid}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Ingresos:' : 'Income Band:'}</span>{' '}
+                  <strong>{form.income_fpl_band}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Idioma:' : 'Language:'}</span>{' '}
+                  <strong>
+                    {form.requires_bilingual
+                      ? lang === 'es'
+                        ? 'Español (Bilingüe)'
+                        : 'Spanish (Bilingual)'
+                      : lang === 'es'
+                      ? 'Inglés'
+                      : 'English'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Clínica de Origen:' : 'Referring Clinic:'}</span>{' '}
+                  <strong>{form.source_provider_id}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Medicaid:</span>{' '}
+                  <strong>{form.requires_medicaid ? (lang === 'es' ? 'Sí' : 'Yes') : 'No'}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Solo Parte C:' : 'Part C Enrolled Only:'}</span>{' '}
+                  <strong>{form.part_c_only ? (lang === 'es' ? 'Sí' : 'Yes') : 'No'}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">{lang === 'es' ? 'Auto Propio:' : 'Private Car:'}</span>{' '}
+                  <strong>{form.has_vehicle ? (lang === 'es' ? 'Sí' : 'Yes') : 'No'}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    {lang === 'es' ? 'Tránsito / Tele-Eval:' : 'Public Transit / Tele-Eval:'}
+                  </span>{' '}
+                  <strong>
+                    {form.public_transit_ok
+                      ? lang === 'es'
+                        ? 'Tránsito OK'
+                        : 'Transit OK'
+                      : lang === 'es'
+                      ? 'Sin Tránsito'
+                      : 'No Transit'}{' '}
+                    ·{' '}
+                    {form.tele_eval_ok
+                      ? lang === 'es'
+                        ? 'Tele-Eval OK'
+                        : 'Tele-Eval OK'
+                      : lang === 'es'
+                      ? 'Solo Presencial'
+                      : 'In-Person Only'}
+                  </strong>
+                </div>
               </div>
             </CardContent>
           </>
@@ -421,7 +596,7 @@ export default function MultiStepIntake({
               onClick={() => setStep(step - 1)}
               className="h-10 px-5 rounded-xl border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold shadow-xs cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4 mr-1.5" /> Back
+              <ArrowLeft className="w-4 h-4 mr-1.5" /> {lang === 'es' ? 'Atrás' : 'Back'}
             </Button>
           ) : (
             <span />
@@ -433,7 +608,7 @@ export default function MultiStepIntake({
               onClick={() => setStep(step + 1)}
               className="h-10 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm cursor-pointer"
             >
-              Next Step <ArrowRight className="w-4 h-4 ml-1.5" />
+              {lang === 'es' ? 'Siguiente Paso' : 'Next Step'} <ArrowRight className="w-4 h-4 ml-1.5" />
             </Button>
           ) : (
             <Button
@@ -441,7 +616,7 @@ export default function MultiStepIntake({
               onClick={() => onSubmit(form)}
               className="h-10 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm cursor-pointer"
             >
-              <CheckCircle2 className="w-4 h-4 mr-1.5" /> Submit &amp; Find &le;45-Day Route
+              <CheckCircle2 className="w-4 h-4 mr-1.5" /> {lang === 'es' ? 'Enviar y Buscar Ruta ≤45 Días' : 'Submit & Find ≤45-Day Route'}
             </Button>
           )}
         </div>

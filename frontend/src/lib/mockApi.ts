@@ -1,20 +1,22 @@
 import { ChatResponse, IntakePayload, StructuredBrief } from './types';
 
 export const MS_TRACTS = [
-  { geoid: '28083950200', county: 'Leflore County', poverty: 0.577, noVehicle: 0.165, lat: 33.516, lon: -90.179 },
-  { geoid: '28027950700', county: 'Coahoma County', poverty: 0.578, noVehicle: 0.203, lat: 34.201, lon: -90.571 },
-  { geoid: '28151000400', county: 'Washington County', poverty: 0.567, noVehicle: 0.363, lat: 33.410, lon: -91.061 },
-  { geoid: '28083950800', county: 'Leflore County', poverty: 0.494, noVehicle: 0.281, lat: 33.529, lon: -90.195 },
-  { geoid: '28011950100', county: 'Bolivar County', poverty: 0.468, noVehicle: 0.172, lat: 33.744, lon: -90.725 },
-  { geoid: '28049003500', county: 'Hinds County', poverty: 0.463, noVehicle: 0.166, lat: 32.299, lon: -90.185 },
+  { geoid: '28083950200', county: 'Leflore County', poverty: 0.577, noVehicle: 0.165, lat: 33.516, lon: -90.179, defaultAddress: '400 W Park Ave, Greenwood, MS 38930' },
+  { geoid: '28027950700', county: 'Coahoma County', poverty: 0.578, noVehicle: 0.203, lat: 34.201, lon: -90.571, defaultAddress: '215 Yazoo Ave, Clarksdale, MS 38614' },
+  { geoid: '28151000400', county: 'Washington County', poverty: 0.567, noVehicle: 0.363, lat: 33.410, lon: -91.061, defaultAddress: '340 Main St, Greenville, MS 38701' },
+  { geoid: '28083950800', county: 'Leflore County', poverty: 0.494, noVehicle: 0.281, lat: 33.529, lon: -90.195, defaultAddress: '110 Howard St, Greenwood, MS 38930' },
+  { geoid: '28011950100', county: 'Bolivar County', poverty: 0.468, noVehicle: 0.172, lat: 33.744, lon: -90.725, defaultAddress: '200 S Court St, Cleveland, MS 38732' },
+  { geoid: '28049003500', county: 'Hinds County', poverty: 0.463, noVehicle: 0.166, lat: 32.299, lon: -90.185, defaultAddress: '219 S President St, Jackson, MS 39201' },
 ];
 
-export function buildGoogleMapsTransitUrl(tractGeoid: string): string {
+export function buildGoogleMapsTransitUrl(tractGeoid: string, homeAddress?: string): string {
   const tract = MS_TRACTS.find((t) => t.geoid === tractGeoid) ?? MS_TRACTS[0];
-  // Synthetic hub coordinates anchored near regional MS Delta / Hinds County center
-  const destLat = tract.county.includes('Hinds') ? 32.318 : 33.485;
-  const destLon = tract.county.includes('Hinds') ? -90.175 : -90.192;
-  return `https://www.google.com/maps/dir/?api=1&origin=${tract.lat},${tract.lon}&destination=${destLat},${destLon}&travelmode=transit`;
+  const destLat = tract.county.includes('Hinds') ? 32.318 : tract.lat - 0.031;
+  const destLon = tract.county.includes('Hinds') ? -90.175 : tract.lon - 0.013;
+  const origin = homeAddress && homeAddress.trim().length > 0
+    ? encodeURIComponent(homeAddress.trim())
+    : `${tract.lat},${tract.lon}`;
+  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destLat},${destLon}&travelmode=transit`;
 }
 
 export function buildMockBrief(intake: IntakePayload, simulateFix = false): StructuredBrief {
@@ -255,9 +257,35 @@ export async function checkBackendHealth(): Promise<boolean> {
 function adaptLiveBrief(raw: Record<string, any>, intake: IntakePayload, simulateFix: boolean): StructuredBrief {
   const base = buildMockBrief(intake, simulateFix);
 
-  // If backend already returns full BriefPayload shape, merge safely
+  // If backend already returns full BriefPayload shape, normalize edge fields and merge safely
   if (raw.recommended_pathway && raw.visual_graph_diff) {
-    return { ...base, ...raw };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rawEdges = Array.isArray(raw.recommended_pathway.edges) ? raw.recommended_pathway.edges : [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const normEdges = rawEdges.map((e: any, idx: number) => ({
+      hop: e.hop ?? e.hop_sequence ?? idx + 1,
+      source_id: e.source_id ?? e.source_provider_id ?? '',
+      source_label: e.source_label ?? e.source_provider_name ?? e.source_provider_id ?? '',
+      target_id: e.target_id ?? e.target_provider_id ?? '',
+      target_label:
+        e.target_label ??
+        (e.target_provider_name ? `${e.target_provider_name} (${e.target_provider_id})` : e.target_provider_id ?? ''),
+      channel: e.channel ?? e.transmission_channel ?? 'ehr_electronic_portal',
+      wait_days: Math.round(e.wait_days ?? e.handoff_wait_days ?? 0),
+      reason: e.reason ?? e.handoff_reason ?? e.target_role ?? 'Direct EHR e-referral',
+      distance_km: e.distance_km != null ? Number(Number(e.distance_km).toFixed(1)) : undefined,
+      target_lat: e.target_lat != null ? Number(e.target_lat) : undefined,
+      target_lon: e.target_lon != null ? Number(e.target_lon) : undefined,
+    }));
+    return {
+      ...base,
+      ...raw,
+      recommended_pathway: {
+        ...base.recommended_pathway,
+        ...raw.recommended_pathway,
+        edges: normEdges.length > 0 ? normEdges : base.recommended_pathway.edges,
+      },
+    };
   }
 
   // Adapt origin/adk server.py -> CompliantPathwaysResult
@@ -273,6 +301,9 @@ function adaptLiveBrief(raw: Record<string, any>, intake: IntakePayload, simulat
       channel: h.transmission_method,
       wait_days: Math.round(h.estimated_wait_days),
       reason: h.to_role,
+      distance_km: h.distance_km != null ? Number(Number(h.distance_km).toFixed(1)) : undefined,
+      target_lat: h.target_lat != null ? Number(h.target_lat) : undefined,
+      target_lon: h.target_lon != null ? Number(h.target_lon) : undefined,
     }));
     const totalDays = Math.round(cp.recommended_pathway.total_estimated_days);
     const maxDist = Math.max(
@@ -284,10 +315,24 @@ function adaptLiveBrief(raw: Record<string, any>, intake: IntakePayload, simulat
       ...base.recommended_pathway,
       edges: hops,
       total_days: totalDays,
-      margin_days: Math.max(0, 45 - totalDays),
+      margin_days: 45 - totalDays,
       distance_km: Number(maxDist.toFixed(1)),
       aging_out_critical: Boolean(cp.age_out_triage?.triage_level === 'CRITICAL'),
       days_until_age_out: cp.age_out_triage?.days_to_36_months ?? base.recommended_pathway.days_until_age_out,
+    };
+    const evalName = hops[1]?.target_label || hops[0]?.target_label || 'the evaluation hub';
+    if (cp.alternative_pathways?.[0]?.total_estimated_days) {
+      base.alternative_pathways[0] = {
+        ...base.alternative_pathways[0],
+        title: cp.alternative_pathways[0].eval_hub_name || base.alternative_pathways[0].title,
+        total_days: Math.round(cp.alternative_pathways[0].total_estimated_days),
+        margin_days: 45 - Math.round(cp.alternative_pathways[0].total_estimated_days),
+      };
+    }
+    base.caregiver_note = {
+      ...base.caregiver_note,
+      en: `Your child's ${intake.concern_domain} referral has been sent electronically to ${evalName}. Total estimated timeline is ${totalDays} days with a Medicaid-enrolled${intake.requires_bilingual ? ', Spanish-bilingual' : ''} team.`,
+      es: `La referencia para ${intake.concern_domain} de su hijo(a) se envió electrónicamente a ${evalName}. El plazo total estimado es de ${totalDays} días con un equipo que acepta Medicaid${intake.requires_bilingual ? ' y habla español' : ''}.`,
     };
     base.visual_graph_diff.compliant_path = {
       color: 'green',

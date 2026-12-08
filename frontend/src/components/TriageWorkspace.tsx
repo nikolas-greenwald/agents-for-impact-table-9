@@ -5,6 +5,7 @@ import { ChatMessage, IntakePayload, PathwaySummary, StructuredBrief } from '@/l
 import { buildGoogleMapsTransitUrl, MS_TRACTS, sendChatToAgent } from '@/lib/mockApi';
 import VisxGraphDiff from './VisxGraphDiff';
 import VisxClockChart from './VisxClockChart';
+import ChatMarkdown from './ChatMarkdown';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,7 @@ import {
 } from 'lucide-react';
 
 export default function TriageWorkspace({
+  lang = 'en',
   intake,
   onUpdateIntake,
   initialBrief,
@@ -39,6 +41,7 @@ export default function TriageWorkspace({
   sessionId,
   apiSource,
 }: {
+  lang?: 'en' | 'es';
   intake: IntakePayload;
   onUpdateIntake: (next: IntakePayload) => void;
   initialBrief: StructuredBrief;
@@ -62,7 +65,7 @@ export default function TriageWorkspace({
   const selectedValid = allRoutes.find((r) => r.id === selectedRouteId);
   const daysSaved = brief.avoided_bounce_chain.total_days - brief.recommended_pathway.total_days;
   const tractInfo = MS_TRACTS.find((t) => t.geoid === intake.home_tract_geoid);
-  const transitUrl = buildGoogleMapsTransitUrl(intake.home_tract_geoid);
+  const transitUrl = buildGoogleMapsTransitUrl(intake.home_tract_geoid, intake.home_address);
   const dueDate = (() => {
     const d = new Date(`${intake.referral_date}T00:00:00`);
     if (Number.isNaN(d.getTime())) return '—';
@@ -156,9 +159,9 @@ export default function TriageWorkspace({
                   <Baby className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold">Referred Child</div>
+                  <div className="text-sm font-bold">{lang === 'es' ? 'Niño(a) Referido(a)' : 'Referred Child'}</div>
                   <div className="text-xs text-slate-300">
-                    {intake.child_age_months} months old · Mississippi (MS)
+                    {intake.child_age_months} {lang === 'es' ? 'meses · Mississippi (MS)' : 'months old · Mississippi (MS)'}
                   </div>
                 </div>
               </div>
@@ -172,7 +175,8 @@ export default function TriageWorkspace({
                 }}
                 className="h-7 px-2 text-xs text-slate-200 hover:text-white hover:bg-white/10"
               >
-                <Pencil className="w-3.5 h-3.5 mr-1" /> {editingProfile ? 'Cancel' : 'Edit'}
+                <Pencil className="w-3.5 h-3.5 mr-1" />{' '}
+                {editingProfile ? (lang === 'es' ? 'Cancelar' : 'Cancel') : lang === 'es' ? 'Editar' : 'Edit'}
               </Button>
             </div>
 
@@ -204,10 +208,27 @@ export default function TriageWorkspace({
                     </select>
                   </div>
                   <div>
+                    <label className="block font-semibold text-slate-600 mb-1">Home Address (Optional)</label>
+                    <input
+                      type="text"
+                      value={draft.home_address}
+                      onChange={(e) => setDraft({ ...draft, home_address: e.target.value })}
+                      placeholder="e.g., 400 W Park Ave, Greenwood, MS"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                    />
+                  </div>
+                  <div>
                     <label className="block font-semibold text-slate-600 mb-1">Neighborhood Tract</label>
                     <select
                       value={draft.home_tract_geoid}
-                      onChange={(e) => setDraft({ ...draft, home_tract_geoid: e.target.value })}
+                      onChange={(e) => {
+                        const tract = MS_TRACTS.find((t) => t.geoid === e.target.value);
+                        setDraft({
+                          ...draft,
+                          home_tract_geoid: e.target.value,
+                          home_address: tract?.defaultAddress ?? draft.home_address,
+                        });
+                      }}
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
                     >
                       {MS_TRACTS.map((t) => (
@@ -257,17 +278,26 @@ export default function TriageWorkspace({
                     onClick={saveProfileEdits}
                     className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
                   >
-                    {loading ? 'Updating...' : 'Save & Re-Route'}
+                    {loading
+                      ? lang === 'es'
+                        ? 'Actualizando...'
+                        : 'Updating...'
+                      : lang === 'es'
+                      ? 'Guardar y Recalcular Ruta'
+                      : 'Save & Re-Route'}
                   </Button>
                 </div>
               ) : (
                 <>
                   <div className="p-3 rounded-xl bg-blue-50 border border-blue-100 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold text-blue-900">
-                      <Calendar className="w-3.5 h-3.5 text-blue-600" /> 45-Day Deadline: {dueDate}
+                      <Calendar className="w-3.5 h-3.5 text-blue-600" />{' '}
+                      {lang === 'es' ? `Plazo 45 Días: ${dueDate}` : `45-Day Deadline: ${dueDate}`}
                     </div>
                     <div className="text-blue-700">
-                      {36 - intake.child_age_months} months left before Part C ends at 36m
+                      {lang === 'es'
+                        ? `Faltan ${36 - intake.child_age_months} meses antes de que termine Parte C (36m)`
+                        : `${36 - intake.child_age_months} months left before Part C ends at 36m`}
                     </div>
                   </div>
 
@@ -275,7 +305,7 @@ export default function TriageWorkspace({
                     <div className="flex items-start gap-2">
                       <Stethoscope className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
                       <div>
-                        <div className="text-slate-500">Primary Concern</div>
+                        <div className="text-slate-500">{lang === 'es' ? 'Motivo Principal' : 'Primary Concern'}</div>
                         <div className="font-semibold text-slate-900">{intake.concern_domain}</div>
                       </div>
                     </div>
@@ -283,8 +313,11 @@ export default function TriageWorkspace({
                     <div className="flex items-start gap-2">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
                       <div>
-                        <div className="text-slate-500">Neighborhood Tract</div>
+                        <div className="text-slate-500">
+                          {lang === 'es' ? 'Ubicación y Tramo' : 'Location & Tract'}
+                        </div>
                         <div className="font-semibold text-slate-900">
+                          {intake.home_address?.trim() ? `${intake.home_address.trim()} · ` : ''}
                           {intake.home_tract_geoid} {tractInfo ? `(${tractInfo.county})` : ''}
                         </div>
                       </div>
@@ -293,9 +326,18 @@ export default function TriageWorkspace({
                     <div className="flex items-start gap-2">
                       <Languages className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
                       <div>
-                        <div className="text-slate-500">Language &amp; Income</div>
+                        <div className="text-slate-500">
+                          {lang === 'es' ? 'Idioma e Ingresos' : 'Language & Income'}
+                        </div>
                         <div className="font-semibold text-slate-900">
-                          {intake.requires_bilingual ? 'Spanish (Bilingual)' : 'English'} · {intake.income_fpl_band}
+                          {intake.requires_bilingual
+                            ? lang === 'es'
+                              ? 'Español (Bilingüe)'
+                              : 'Spanish (Bilingual)'
+                            : lang === 'es'
+                            ? 'Inglés'
+                            : 'English'}{' '}
+                          · {intake.income_fpl_band}
                         </div>
                       </div>
                     </div>
@@ -303,9 +345,16 @@ export default function TriageWorkspace({
                     <div className="flex items-start gap-2">
                       <ShieldCheck className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
                       <div>
-                        <div className="text-slate-500">Coverage &amp; Source</div>
+                        <div className="text-slate-500">
+                          {lang === 'es' ? 'Cobertura y Origen' : 'Coverage & Source'}
+                        </div>
                         <div className="font-semibold text-slate-900">
-                          {intake.requires_medicaid ? 'Medicaid' : 'Non-Medicaid'} · {intake.source_provider_id}
+                          {intake.requires_medicaid
+                            ? 'Medicaid'
+                            : lang === 'es'
+                            ? 'Sin Medicaid'
+                            : 'Non-Medicaid'}{' '}
+                          · {intake.source_provider_id}
                         </div>
                       </div>
                     </div>
@@ -313,10 +362,23 @@ export default function TriageWorkspace({
                     <div className="flex items-start gap-2">
                       <Car className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
                       <div>
-                        <div className="text-slate-500">Transportation</div>
+                        <div className="text-slate-500">{lang === 'es' ? 'Transporte' : 'Transportation'}</div>
                         <div className="font-semibold text-slate-900">
-                          {intake.has_vehicle ? 'Private Car' : 'No Private Car'} ·{' '}
-                          {intake.public_transit_ok ? 'Transit OK' : 'No Transit'}
+                          {intake.has_vehicle
+                            ? lang === 'es'
+                              ? 'Auto Propio'
+                              : 'Private Car'
+                            : lang === 'es'
+                            ? 'Sin Auto'
+                            : 'No Private Car'}{' '}
+                          ·{' '}
+                          {intake.public_transit_ok
+                            ? lang === 'es'
+                              ? 'Tránsito OK'
+                              : 'Transit OK'
+                            : lang === 'es'
+                            ? 'Sin Tránsito'
+                            : 'No Transit'}
                           {intake.tele_eval_ok ? ' · Tele-Eval OK' : ''}
                         </div>
                       </div>
@@ -331,20 +393,32 @@ export default function TriageWorkspace({
           <Card className="border-2 border-slate-300 border-l-4 border-l-emerald-600 bg-white shadow-sm rounded-2xl">
             <CardContent className="p-4 space-y-2">
               <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">
-                Recommended Pathway
+                {lang === 'es' ? 'Ruta Recomendada' : 'Recommended Pathway'}
               </div>
               <div className="text-2xl font-bold text-slate-900 leading-tight">
-                {brief.recommended_pathway.total_days} Days Total
+                {brief.recommended_pathway.total_days} {lang === 'es' ? 'Días Total' : 'Days Total'}
               </div>
               <div className="text-xs font-medium text-slate-600">
-                Saves {daysSaved} days vs. {brief.avoided_bounce_chain.total_days}d fax bounce
+                {lang === 'es'
+                  ? `Ahorra ${daysSaved} días vs. ${brief.avoided_bounce_chain.total_days}d por fax`
+                  : `Saves ${daysSaved} days vs. ${brief.avoided_bounce_chain.total_days}d fax bounce`}
               </div>
               <div className="flex flex-wrap gap-1.5 pt-1">
-                <Badge className="bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-50 text-[11px]">
-                  {brief.recommended_pathway.margin_days}d under 45d limit
-                </Badge>
+                {brief.recommended_pathway.total_days <= 45 ? (
+                  <Badge className="bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-50 text-[11px]">
+                    {lang === 'es'
+                      ? `${brief.recommended_pathway.margin_days}d bajo el límite de 45d`
+                      : `${brief.recommended_pathway.margin_days}d under 45d limit`}
+                  </Badge>
+                ) : (
+                  <Badge variant="destructive" className="text-[11px]">
+                    {lang === 'es'
+                      ? `+${brief.recommended_pathway.total_days - 45}d sobre el límite de 45d`
+                      : `+${brief.recommended_pathway.total_days - 45}d over 45d limit`}
+                  </Badge>
+                )}
                 <Badge variant="outline" className="bg-slate-50 border-slate-200 text-[11px]">
-                  {brief.recommended_pathway.distance_km} km away
+                  {brief.recommended_pathway.distance_km} {lang === 'es' ? 'km de distancia' : 'km away'}
                 </Badge>
               </div>
               <button
@@ -352,48 +426,14 @@ export default function TriageWorkspace({
                 onClick={() => setActiveTab('routes')}
                 className="text-xs font-semibold text-slate-800 hover:text-blue-600 pt-1 cursor-pointer"
               >
-                Inspect steps &rarr;
+                {lang === 'es' ? 'Inspeccionar pasos →' : 'Inspect steps →'}
               </button>
             </CardContent>
           </Card>
         </aside>
 
-        {/* RIGHT: TABS RIGHT AT THE TOP */}
+        {/* RIGHT: TABS LOCKED AT THE TOP */}
         <section className="lg:col-span-9 space-y-2.5">
-
-        {(brief.recommended_pathway.aging_out_critical ||
-          brief.recommended_pathway.transport_status === 'TRANSPORT_BARRIER_EXPANDED_SEARCH' ||
-          (!intake.has_vehicle && !intake.public_transit_ok)) && (
-          <Alert className="border-2 border-amber-300 bg-amber-50 text-amber-900 rounded-xl">
-            <AlertTriangle className="h-4 w-4 text-amber-700" />
-            <AlertTitle>Important Triage Notice</AlertTitle>
-            <AlertDescription className="space-y-1 text-xs">
-              {brief.recommended_pathway.aging_out_critical && (
-                <div>
-                  <strong>Urgent Age-Out:</strong> Child is {intake.child_age_months}m (
-                  {brief.recommended_pathway.days_until_age_out} days until Part C ends at 36m).
-                </div>
-              )}
-              {(brief.recommended_pathway.transport_status === 'TRANSPORT_BARRIER_EXPANDED_SEARCH' ||
-                (!intake.has_vehicle && !intake.public_transit_ok)) && (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{brief.recommended_pathway.mitigation_recommendation}</span>
-                  {!intake.has_vehicle && intake.public_transit_ok && (
-                    <a
-                      href={transitUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-amber-950 underline hover:text-blue-700 shrink-0"
-                    >
-                      Check Transit in Google Maps <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                </div>
-              )}
-            </AlertDescription>
-          </Alert>
-        )}
-
         {/* 5 Spacious Full-Width Tabs (unified crisp slate-900 active pill) */}
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="gap-2">
           <TabsList className="!grid !w-full !h-auto grid-cols-2 sm:grid-cols-5 bg-white border-2 border-slate-300 p-1 rounded-2xl gap-1.5 shadow-xs">
@@ -405,7 +445,7 @@ export default function TriageWorkspace({
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              1. ADK Assistant
+              {lang === 'es' ? '1. Asistente ADK' : '1. ADK Assistant'}
             </TabsTrigger>
             <TabsTrigger
               value="routes"
@@ -415,7 +455,7 @@ export default function TriageWorkspace({
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              2. Best Routes &amp; Steps
+              {lang === 'es' ? '2. Mejores Rutas' : '2. Best Routes & Steps'}
             </TabsTrigger>
             <TabsTrigger
               value="visuals"
@@ -425,7 +465,7 @@ export default function TriageWorkspace({
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              3. Graph &amp; 45-Day Clock
+              {lang === 'es' ? '3. Gráfico y Reloj 45d' : '3. Graph & 45-Day Clock'}
             </TabsTrigger>
             <TabsTrigger
               value="equity"
@@ -435,7 +475,7 @@ export default function TriageWorkspace({
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              4. Equity &amp; Family Note
+              {lang === 'es' ? '4. Equidad y Nota' : '4. Equity & Family Note'}
             </TabsTrigger>
             <TabsTrigger
               value="map"
@@ -445,7 +485,7 @@ export default function TriageWorkspace({
                   : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              5. Map &amp; Transit
+              {lang === 'es' ? '5. Mapa y Tránsito' : '5. Map & Transit'}
             </TabsTrigger>
           </TabsList>
 
@@ -605,7 +645,7 @@ export default function TriageWorkspace({
                             >
                               <div className="space-y-0.5">
                                 <div className="font-bold text-sm text-slate-900">
-                                  {h.source_id} &rarr; {h.target_id}
+                                  {h.source_label || h.source_id} &rarr; {h.target_label || h.target_id}
                                 </div>
                                 <div className="text-slate-600">{h.reason}</div>
                               </div>
@@ -793,14 +833,18 @@ export default function TriageWorkspace({
                     <Bot className="w-4 h-4" />
                   </div>
                   <div>
-                    <CardTitle className="text-base font-bold">ADK Triage Assistant</CardTitle>
+                    <CardTitle className="text-base font-bold">
+                      {lang === 'es' ? 'Asistente de Triaje ADK' : 'ADK Triage Assistant'}
+                    </CardTitle>
                     <CardDescription className="text-xs">
-                      Ask about multi-hop bounces, counterfactual hub fixes, equity audits, or caregiver notes.
+                      {lang === 'es'
+                        ? 'Consulte sobre rebotes multi-salto, mejoras de centros, auditorías de equidad o notas familiares.'
+                        : 'Ask about multi-hop bounces, counterfactual hub fixes, equity audits, or caregiver notes.'}
                     </CardDescription>
                   </div>
                 </div>
                 <Badge variant={source === 'live_adk' ? 'default' : 'secondary'}>
-                  {source === 'live_adk' ? 'Live ADK' : 'Mock Preview'}
+                  {source === 'live_adk' ? (lang === 'es' ? 'ADK en Vivo' : 'Live ADK') : lang === 'es' ? 'Vista Previa' : 'Mock Preview'}
                 </Badge>
               </CardHeader>
 
@@ -813,13 +857,13 @@ export default function TriageWorkspace({
                       </div>
                     )}
                     <div
-                      className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
+                      className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                         m.role === 'user'
-                          ? 'bg-blue-600 text-white rounded-br-sm'
+                          ? 'bg-blue-600 text-white rounded-br-sm whitespace-pre-wrap'
                           : 'bg-slate-100 text-slate-900 border border-slate-200 rounded-bl-sm'
                       }`}
                     >
-                      {m.role === 'assistant' ? formatChatText(m.markdown) : m.markdown}
+                      {m.role === 'assistant' ? <ChatMarkdown text={m.markdown} /> : m.markdown}
                     </div>
                     {m.role === 'user' && (
                       <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -828,27 +872,46 @@ export default function TriageWorkspace({
                     )}
                   </div>
                 ))}
-                {loading && <div className="text-xs text-slate-400 px-2">Querying ReferralGraph...</div>}
+                {loading && (
+                  <div className="text-xs text-slate-400 px-2">
+                    {lang === 'es' ? 'Consultando ReferralGraph...' : 'Querying ReferralGraph...'}
+                  </div>
+                )}
               </div>
 
               <div className="px-4 pt-2.5 flex flex-wrap gap-1.5 border-t border-slate-100">
                 {[
-                  'Why did CHAIN-MS-003 breach 45 days?',
-                  'Simulate fixing MS-011 & MS-015 paper fax',
-                  'Show Post-Output Equity Audit',
-                  'Write EN / ES Caregiver Action Note',
-                ].map((prompt) => (
-                  <Button
-                    key={prompt}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleSend(prompt)}
-                    className="h-7 rounded-full text-[11px] px-3 bg-slate-50 hover:bg-blue-50 hover:text-blue-700"
-                  >
-                    {prompt}
-                  </Button>
-                ))}
+                  {
+                    en: 'Why did CHAIN-MS-003 breach 45 days?',
+                    es: '¿Por qué CHAIN-MS-003 superó 45 días?',
+                  },
+                  {
+                    en: 'Simulate fixing MS-011 & MS-015 paper fax',
+                    es: 'Simular corrección de fax en MS-011 y MS-015',
+                  },
+                  {
+                    en: 'Show Post-Output Equity Audit',
+                    es: 'Mostrar Auditoría de Equidad',
+                  },
+                  {
+                    en: 'Write EN / ES Caregiver Action Note',
+                    es: 'Escribir Nota de Acción EN / ES',
+                  },
+                ].map((prompt) => {
+                  const text = lang === 'es' ? prompt.es : prompt.en;
+                  return (
+                    <Button
+                      key={prompt.en}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSend(text)}
+                      className="h-7 rounded-full text-[11px] px-3 bg-slate-50 hover:bg-blue-50 hover:text-blue-700"
+                    >
+                      {text}
+                    </Button>
+                  );
+                })}
               </div>
 
               <form
@@ -861,24 +924,65 @@ export default function TriageWorkspace({
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask about routes, hubs, equity, or family notes..."
+                  placeholder={
+                    lang === 'es'
+                      ? 'Pregunte sobre rutas, centros, equidad o notas familiares...'
+                      : 'Ask about routes, hubs, equity, or family notes...'
+                  }
                   className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <Button type="submit" disabled={loading} className="rounded-xl px-4 bg-blue-600 hover:bg-blue-700">
-                  <Send className="w-4 h-4 mr-1.5" /> Send
+                  <Send className="w-4 h-4 mr-1.5" /> {lang === 'es' ? 'Enviar' : 'Send'}
                 </Button>
               </form>
             </Card>
           </TabsContent>
 
           {/* TAB 5: GOOGLE MAPS & TRANSIT INTEGRATION */}
-          <TabsContent value="map" className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <TabsContent value="map" className="space-y-3">
+            {(brief.recommended_pathway.aging_out_critical ||
+              brief.recommended_pathway.transport_status === 'TRANSPORT_BARRIER_EXPANDED_SEARCH' ||
+              (!intake.has_vehicle && !intake.public_transit_ok)) && (
+              <Alert className="border-2 border-amber-300 bg-amber-50 text-amber-900 rounded-xl">
+                <AlertTriangle className="h-4 w-4 text-amber-700" />
+                <AlertTitle>{lang === 'es' ? 'Aviso Importante de Triaje' : 'Important Triage Notice'}</AlertTitle>
+                <AlertDescription className="space-y-1 text-xs">
+                  {brief.recommended_pathway.aging_out_critical && (
+                    <div>
+                      <strong>Urgent Age-Out:</strong> Child is {intake.child_age_months}m (
+                      {brief.recommended_pathway.days_until_age_out} days until Part C ends at 36m).
+                    </div>
+                  )}
+                  {(brief.recommended_pathway.transport_status === 'TRANSPORT_BARRIER_EXPANDED_SEARCH' ||
+                    (!intake.has_vehicle && !intake.public_transit_ok)) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>{brief.recommended_pathway.mitigation_recommendation}</span>
+                      {!intake.has_vehicle && intake.public_transit_ok && (
+                        <a
+                          href={transitUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-amber-950 underline hover:text-blue-700 shrink-0"
+                        >
+                          {lang === 'es' ? 'Ver Tránsito en Google Maps' : 'Check Transit in Google Maps'} <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
             <Card className="lg:col-span-5 border-2 border-slate-300 shadow-xs rounded-2xl">
               <CardHeader className="pb-3 border-b border-slate-100">
-                <CardTitle className="text-base font-bold">Best Path &amp; Transit Access</CardTitle>
+                <CardTitle className="text-base font-bold">
+                  {lang === 'es' ? 'Mejor Ruta y Acceso de Tránsito' : 'Best Path & Transit Access'}
+                </CardTitle>
                 <CardDescription className="text-xs">
-                  Travel summary from Tract {intake.home_tract_geoid}{' '}
-                  {tractInfo ? `(${tractInfo.county})` : ''} to the recommended evaluation hub.
+                  {lang === 'es'
+                    ? `Resumen de viaje desde el Tramo ${intake.home_tract_geoid} ${tractInfo ? `(${tractInfo.county})` : ''} al centro recomendado.`
+                    : `Travel summary from Tract ${intake.home_tract_geoid} ${tractInfo ? `(${tractInfo.county})` : ''} to the recommended evaluation hub.`}
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-4 space-y-3 text-xs">
@@ -897,18 +1001,53 @@ export default function TriageWorkspace({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="font-bold text-slate-700 uppercase text-[11px]">Route Stops</div>
-                  {brief.recommended_pathway.edges.map((h) => (
-                    <div key={h.hop} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex justify-between items-center gap-2">
-                      <div>
-                        <div className="font-bold text-slate-900">
-                          {h.hop}. {h.target_label}
+                  <div className="font-bold text-slate-700 uppercase text-[11px]">
+                    {lang === 'es' ? 'Paradas de la Ruta' : 'Route Stops'}
+                  </div>
+                  {brief.recommended_pathway.edges.map((h, idx) => {
+                    const oLat = tractInfo?.lat ?? 33.516;
+                    const oLon = tractInfo?.lon ?? -90.179;
+                    const sLat = h.target_lat ?? oLat - 0.02 * (idx + 1);
+                    const sLon = h.target_lon ?? oLon - 0.012 * (idx + 1);
+                    const originParam = intake.home_address?.trim()
+                      ? encodeURIComponent(intake.home_address.trim())
+                      : `${oLat},${oLon}`;
+                    const stopMode = !intake.has_vehicle && intake.public_transit_ok ? 'transit' : 'driving';
+                    const stopDirUrl = `https://www.google.com/maps/dir/?api=1&origin=${originParam}&destination=${sLat},${sLon}&travelmode=${stopMode}`;
+                    const distLabel =
+                      h.distance_km != null
+                        ? `${h.distance_km} km`
+                        : `${(brief.recommended_pathway.distance_km / Math.max(1, brief.recommended_pathway.edges.length - idx)).toFixed(1)} km`;
+                    return (
+                      <div key={h.hop} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+                        <div className="flex justify-between items-start gap-2">
+                          <div>
+                            <div className="font-bold text-slate-900">
+                              {h.hop}. {h.target_label}
+                            </div>
+                            <div className="text-slate-600">{h.reason}</div>
+                          </div>
+                          <Badge variant="secondary" className="shrink-0">
+                            {h.wait_days}d
+                          </Badge>
                         </div>
-                        <div className="text-slate-600">{h.reason}</div>
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <span className="text-[11px] font-medium text-slate-600 inline-flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-blue-600" />
+                            {lang === 'es' ? `A ${distLabel} del hogar` : `${distLabel} from home`}
+                          </span>
+                          <a
+                            href={stopDirUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 font-semibold text-[11px] transition shrink-0"
+                          >
+                            {lang === 'es' ? 'Cómo Llegar' : 'Directions'} <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
                       </div>
-                      <Badge variant="secondary" className="shrink-0">{h.wait_days}d</Badge>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div className="flex flex-wrap gap-2 pt-2">
@@ -918,7 +1057,7 @@ export default function TriageWorkspace({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs"
                   >
-                    Open Google Maps Transit <ExternalLink className="w-3.5 h-3.5" />
+                    {lang === 'es' ? 'Abrir Tránsito en Google Maps' : 'Open Google Maps Transit'} <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                   <a
                     href={transitUrl.replace('travelmode=transit', 'travelmode=driving')}
@@ -926,7 +1065,7 @@ export default function TriageWorkspace({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs"
                   >
-                    Driving Directions <ExternalLink className="w-3.5 h-3.5" />
+                    {lang === 'es' ? 'Cómo Llegar en Auto' : 'Driving Directions'} <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               </CardContent>
@@ -938,7 +1077,9 @@ export default function TriageWorkspace({
                   Google Maps Route &amp; Transit · {tractInfo ? tractInfo.county : 'Mississippi'} ({intake.home_tract_geoid})
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Live directions from the family&apos;s home census tract to the recommended evaluation hub.
+                  {lang === 'es'
+                    ? 'Direcciones en vivo desde el domicilio familiar pasando por todas las paradas de la ruta.'
+                    : 'Live directions from the family home address through all route stops.'}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-0">
@@ -948,11 +1089,26 @@ export default function TriageWorkspace({
                     const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
                     const oLat = tractInfo?.lat ?? 33.516;
                     const oLon = tractInfo?.lon ?? -90.179;
-                    const dLat = tractInfo?.county.includes('Hinds') ? 32.318 : oLat - 0.031;
-                    const dLon = tractInfo?.county.includes('Hinds') ? -90.175 : oLon - 0.013;
+                    const stopCoords = brief.recommended_pathway.edges.map((h, idx) => ({
+                      lat: h.target_lat ?? oLat - 0.02 * (idx + 1),
+                      lon: h.target_lon ?? oLon - 0.012 * (idx + 1),
+                    }));
+                    const finalStop = stopCoords[stopCoords.length - 1] ?? { lat: oLat - 0.031, lon: oLon - 0.013 };
                     if (key) {
-                      const mode = !intake.has_vehicle && intake.public_transit_ok ? 'transit' : 'driving';
-                      return `https://www.google.com/maps/embed/v1/directions?key=${key}&origin=${oLat},${oLon}&destination=${dLat},${dLon}&mode=${mode}`;
+                      const origin = intake.home_address?.trim()
+                        ? encodeURIComponent(intake.home_address.trim())
+                        : `${oLat},${oLon}`;
+                      const waypoints =
+                        stopCoords.length > 1
+                          ? `&waypoints=${encodeURIComponent(
+                              stopCoords
+                                .slice(0, -1)
+                                .map((c) => `${c.lat},${c.lon}`)
+                                .join('|')
+                            )}`
+                          : '';
+                      const mode = stopCoords.length > 1 ? 'driving' : !intake.has_vehicle && intake.public_transit_ok ? 'transit' : 'driving';
+                      return `https://www.google.com/maps/embed/v1/directions?key=${key}&origin=${origin}&destination=${finalStop.lat},${finalStop.lon}${waypoints}&mode=${mode}`;
                     }
                     return `https://maps.google.com/maps?q=${oLat},${oLon}&z=12&output=embed`;
                   })()}
@@ -961,6 +1117,7 @@ export default function TriageWorkspace({
                 />
               </CardContent>
             </Card>
+            </div>
           </TabsContent>
         </Tabs>
         </section>

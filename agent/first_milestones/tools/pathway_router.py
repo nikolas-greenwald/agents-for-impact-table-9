@@ -208,6 +208,8 @@ def find_compliant_pathways(
       part_c_vendor_enrolled,
       median_internal_wait_days AS avg_wait_days,
       census_tract_geoid,
+      ST_Y(provider_geom) AS provider_lat,
+      ST_X(provider_geom) AS provider_lon,
       ST_DISTANCE(
         provider_geom,
         COALESCE(
@@ -259,26 +261,38 @@ def find_compliant_pathways(
             f"TRANSPORT_BARRIER_ADVISORY: Tract vehicle deficit is {tract_no_vehicle*100:.1f}%. Prioritizing close-proximity facility or tele-evaluation."
         )
 
-    # Pick best candidates by role and filters
-    def find_best(role_sub: str, exclude_ids: Optional[List[str]] = None, require_bi: bool = False):
-        ex = exclude_ids or []
-        candidates = [
-            p for p in providers
-            if role_sub.lower() in str(p.get("provider_role", "")).lower()
-            and p.get("provider_id") not in ex
-        ]
-        if require_bi:
-            bi_candidates = [p for p in candidates if p.get("bilingual_services_listed")]
-            if bi_candidates:
-                candidates = bi_candidates
-        # Prefer lowest internal wait days among close candidates
-        candidates.sort(key=lambda p: (float(p.get("distance_km") or 999.0), float(p.get("avg_wait_days") or 99.0)))
-        return candidates[0] if candidates else (providers[0] if providers else {})
+    # Pick closest compliant (<= max_total_days) clinic -> coordinator -> eval hub -> therapy vendor
+    def role_candidates(role_sub: str):
+        cands = [p for p in providers if role_sub.lower() in str(p.get("provider_role", "")).lower()]
+        if requires_bilingual:
+            bi_cands = [p for p in cands if p.get("bilingual_services_listed")]
+            if bi_cands:
+                cands = bi_cands
+        return cands if cands else [providers[0]]
 
-    clinic = find_best("clinic", require_bi=requires_bilingual)
-    coord = find_best("coordinator", require_bi=requires_bilingual)
-    eval_hub = eval_hubs[0] if eval_hubs else find_best("eval", require_bi=requires_bilingual)
-    vendor = find_best("vendor", require_bi=requires_bilingual)
+    clinics = role_candidates("clinic")
+    coords = role_candidates("coordinator")
+    evals = eval_hubs if (requires_bilingual and eval_hubs) else role_candidates("eval")
+    vendors = role_candidates("vendor")
+
+    clinic = clinics[0]
+    best_combo = None
+    for co in coords[:5]:
+        for ev in evals[:8]:
+            for ve in vendors[:8]:
+                est_total = (
+                    float(co.get("avg_wait_days") or 5.0)
+                    + float(ev.get("avg_wait_days") or 14.0)
+                    + float(ve.get("avg_wait_days") or 8.0)
+                    + 4.0
+                )
+                dist_score = float(ev.get("distance_km") or 0.0) + float(ve.get("distance_km") or 0.0)
+                compliant_rank = 0 if est_total <= max_total_days else 1
+                key = (compliant_rank, dist_score if compliant_rank == 0 else est_total, est_total)
+                if best_combo is None or key < best_combo[0]:
+                    best_combo = (key, co, ev, ve)
+
+    _, coord, eval_hub, vendor = best_combo
 
     hops: List[PathwayHop] = [
         PathwayHop(
@@ -293,7 +307,9 @@ def find_compliant_pathways(
             estimated_wait_days=float(coord.get("avg_wait_days") or 5.0),
             accepts_medicaid=bool(coord.get("accepts_medicaid", True)),
             bilingual_staffed=bool(coord.get("bilingual_services_listed", True)),
-            distance_km=float(coord.get("distance_km") or 4.0)
+            distance_km=round(float(coord.get("distance_km") or 4.0), 1),
+            target_lat=float(coord["provider_lat"]) if coord.get("provider_lat") is not None else None,
+            target_lon=float(coord["provider_lon"]) if coord.get("provider_lon") is not None else None,
         ),
         PathwayHop(
             hop_number=2,
@@ -307,7 +323,9 @@ def find_compliant_pathways(
             estimated_wait_days=float(eval_hub.get("avg_wait_days") or 11.0),
             accepts_medicaid=bool(eval_hub.get("accepts_medicaid", True)),
             bilingual_staffed=bool(eval_hub.get("bilingual_services_listed", True)),
-            distance_km=float(eval_hub.get("distance_km") or 5.0)
+            distance_km=round(float(eval_hub.get("distance_km") or 5.0), 1),
+            target_lat=float(eval_hub["provider_lat"]) if eval_hub.get("provider_lat") is not None else None,
+            target_lon=float(eval_hub["provider_lon"]) if eval_hub.get("provider_lon") is not None else None,
         ),
         PathwayHop(
             hop_number=3,
@@ -321,7 +339,9 @@ def find_compliant_pathways(
             estimated_wait_days=float(vendor.get("avg_wait_days") or 8.0),
             accepts_medicaid=bool(vendor.get("accepts_medicaid", True)),
             bilingual_staffed=bool(vendor.get("bilingual_services_listed", True)),
-            distance_km=float(vendor.get("distance_km") or 6.0)
+            distance_km=round(float(vendor.get("distance_km") or 6.0), 1),
+            target_lat=float(vendor["provider_lat"]) if vendor.get("provider_lat") is not None else None,
+            target_lon=float(vendor["provider_lon"]) if vendor.get("provider_lon") is not None else None,
         )
     ]
     
@@ -340,9 +360,13 @@ def find_compliant_pathways(
         hops=hops,
         summary_rationale=(
             f"Live BigQuery validated {len(hops)}-hop pathway totaling {cumulative_days:.1f} days "
-            f"({'clearing the 45-day federal mandate by ' + str(round(max_total_days - cumulative_days, 1)) + ' days' if is_compliant else 'EXCEEDS_45D_ESCALATION_NEEDED'}). "
-            f"All facilities accept Medicaid, list certified bilingual specialists, and utilize "
-            f"direct EHR electronic portal transmission."
+            + (
+                f"(clearing the {max_total_days}-day federal mandate by {max_total_days - cumulative_days:.1f} days). "
+                if is_compliant
+                else f"(exceeding the {max_total_days}-day limit by {cumulative_days - max_total_days:.1f} days; tele-eval recommended). "
+            )
+            + "All facilities accept Medicaid, list certified bilingual specialists, and utilize "
+            "direct EHR electronic portal transmission."
         ),
         warning_flags=warning_flags
     )

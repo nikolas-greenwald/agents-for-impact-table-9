@@ -151,6 +151,8 @@ class PathwayHop(BaseModel):
     accepts_medicaid: bool
     bilingual_staffed: bool
     distance_km: float
+    target_lat: Optional[float] = None
+    target_lon: Optional[float] = None
 
 class PathwayOption(BaseModel):
     pathway_id: str

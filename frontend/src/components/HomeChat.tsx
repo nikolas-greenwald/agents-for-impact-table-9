@@ -5,9 +5,11 @@ import { ChatMessage, IntakePayload } from '@/lib/types';
 import { sendChatToAgent } from '@/lib/mockApi';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import ChatMarkdown from '@/components/ChatMarkdown';
 import { Bot, ClipboardPlus, Send, User } from 'lucide-react';
 
 export default function HomeChat({
+  lang = 'en',
   messages,
   onMessagesChange,
   onOpenIntake,
@@ -16,6 +18,7 @@ export default function HomeChat({
   apiSource,
   onSourceChange,
 }: {
+  lang?: 'en' | 'es';
   messages: ChatMessage[];
   onMessagesChange: (msgs: ChatMessage[]) => void;
   onOpenIntake: () => void;
@@ -64,10 +67,13 @@ export default function HomeChat({
               <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto shadow-sm">
                 <Bot className="w-6 h-6" />
               </div>
-              <h2 className="text-2xl font-bold text-slate-900">Early Intervention ADK Assistant</h2>
+              <h2 className="text-2xl font-bold text-slate-900">
+                {lang === 'es' ? 'Asistente ADK de Intervención Temprana' : 'Early Intervention ADK Assistant'}
+              </h2>
               <p className="text-sm text-slate-500 max-w-xl mx-auto">
-                Start a guided referral intake for today&apos;s child, or ask network-wide questions about Mississippi
-                (MS) IDEA Part C bottlenecks.
+                {lang === 'es'
+                  ? 'Inicie una referencia guiada para un niño hoy o consulte sobre cuellos de botella de IDEA Parte C en Mississippi (MS).'
+                  : "Start a guided referral intake for today's child, or ask network-wide questions about Mississippi (MS) IDEA Part C bottlenecks."}
               </p>
             </div>
 
@@ -75,12 +81,15 @@ export default function HomeChat({
               <div className="bg-white border-2 border-blue-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 uppercase tracking-wide mb-1">
-                    <ClipboardPlus className="w-4 h-4" /> Case Triage
+                    <ClipboardPlus className="w-4 h-4" /> {lang === 'es' ? 'Triaje de Casos' : 'Case Triage'}
                   </div>
-                  <h3 className="text-base font-bold text-slate-900">Route a Toddler (&le;45-Day Intake)</h3>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {lang === 'es' ? 'Evaluar un Niño (Ingreso ≤45 Días)' : 'Route a Toddler (≤45-Day Intake)'}
+                  </h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Step-by-step intake for child age, tract, Medicaid, bilingual needs, and zero-vehicle distance
-                    checks.
+                    {lang === 'es'
+                      ? 'Ingreso paso a paso: edad, tramo censal, Medicaid, idioma y distancia sin vehículo.'
+                      : 'Step-by-step intake for child age, tract, Medicaid, bilingual needs, and zero-vehicle distance checks.'}
                   </p>
                 </div>
                 <Button
@@ -88,30 +97,47 @@ export default function HomeChat({
                   onClick={onOpenIntake}
                   className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold"
                 >
-                  <ClipboardPlus className="w-4 h-4 mr-1.5" /> Start 4-Step Referral Intake &rarr;
+                  <ClipboardPlus className="w-4 h-4 mr-1.5" />{' '}
+                  {lang === 'es' ? 'Iniciar Ingreso de 4 Pasos →' : 'Start 4-Step Referral Intake →'}
                 </Button>
               </div>
 
               <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 uppercase tracking-wide">
-                  <Bot className="w-4 h-4 text-blue-600" /> Quick Network Prompts
+                  <Bot className="w-4 h-4 text-blue-600" />{' '}
+                  {lang === 'es' ? 'Consultas Rápidas de la Red' : 'Quick Network Prompts'}
                 </div>
                 <div className="flex flex-col gap-2">
                   {[
-                    'Trace the 4-hop MS chains that breached 45 days',
-                    'Why does Coordinator Hub 012 look healthy in a spreadsheet?',
-                    'Simulate fixing MS-011 & MS-015 paper fax',
-                    'Run Post-Output Equity Audit for MS',
-                  ].map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => handleSend(q)}
-                      className="text-left text-xs font-medium px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 transition cursor-pointer"
-                    >
-                      {q}
-                    </button>
-                  ))}
+                    {
+                      en: 'Trace the 4-hop MS chains that breached 45 days',
+                      es: 'Rastrear las cadenas de 4 saltos en MS que superaron 45 días',
+                    },
+                    {
+                      en: 'Why does Coordinator Hub 012 look healthy in a spreadsheet?',
+                      es: '¿Por qué el Centro Coordinador 012 parece saludable en una hoja de cálculo?',
+                    },
+                    {
+                      en: 'Simulate fixing MS-011 & MS-015 paper fax',
+                      es: 'Simular la corrección de fax en papel en MS-011 y MS-015',
+                    },
+                    {
+                      en: 'Run Post-Output Equity Audit for MS',
+                      es: 'Ejecutar Auditoría de Equidad Post-Resultado para MS',
+                    },
+                  ].map((q) => {
+                    const text = lang === 'es' ? q.es : q.en;
+                    return (
+                      <button
+                        key={q.en}
+                        type="button"
+                        onClick={() => handleSend(text)}
+                        className="text-left text-xs font-medium px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 transition cursor-pointer"
+                      >
+                        {text}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -125,13 +151,13 @@ export default function HomeChat({
                 </div>
               )}
               <div
-                className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap shadow-xs ${
+                className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${
                   m.role === 'user'
-                    ? 'bg-blue-600 text-white rounded-br-sm'
+                    ? 'bg-blue-600 text-white rounded-br-sm whitespace-pre-wrap'
                     : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm'
                 }`}
               >
-                {m.markdown}
+                {m.role === 'assistant' ? <ChatMarkdown text={m.markdown} /> : m.markdown}
               </div>
               {m.role === 'user' && (
                 <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -141,7 +167,7 @@ export default function HomeChat({
             </div>
           ))
         )}
-        {loading && <div className="text-xs text-slate-400 px-2">Thinking...</div>}
+        {loading && <div className="text-xs text-slate-400 px-2">{lang === 'es' ? 'Pensando...' : 'Thinking...'}</div>}
       </div>
 
       {/* Bottom Input */}
@@ -156,14 +182,18 @@ export default function HomeChat({
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask the ADK Assistant about MS referral paths, bounce hubs, or equity..."
+            placeholder={
+              lang === 'es'
+                ? 'Pregunte al Asistente ADK sobre rutas, demoras o equidad...'
+                : 'Ask the ADK Assistant about MS referral paths, bounce hubs, or equity...'
+            }
             className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <Badge variant="secondary" className="hidden sm:inline-flex text-[11px]">
-            {apiSource === 'live_adk' ? 'Live ADK' : 'Mock Preview'}
+            {apiSource === 'live_adk' ? (lang === 'es' ? 'ADK en Vivo' : 'Live ADK') : lang === 'es' ? 'Vista Previa' : 'Mock Preview'}
           </Badge>
           <Button type="submit" disabled={loading} className="rounded-xl px-4 bg-blue-600 hover:bg-blue-700">
-            <Send className="w-4 h-4 mr-1.5" /> Send
+            <Send className="w-4 h-4 mr-1.5" /> {lang === 'es' ? 'Enviar' : 'Send'}
           </Button>
         </form>
       </div>

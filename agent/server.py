@@ -318,11 +318,15 @@ async def chat_endpoint(req: ChatRequest):
         eval_hub_name = hops[1].to_provider_name if len(hops) > 1 else "Multidisciplinary Evaluation Hub [Synthetic]"
         therapy_vendor_name = hops[2].to_provider_name if len(hops) > 2 else "EI Therapy Vendor [Synthetic]"
         total_est = routes.recommended_pathway.total_estimated_days
-        
+        total_days = int(round(total_est))
+        clears_str = "YES" if routes.recommended_pathway.clears_45_day_mandate else "NO (Tele-eval / escalation recommended)"
+        bilingual_en = "certified bilingual developmental specialist" if (req.requires_bilingual if req.requires_bilingual is not None else True) else "developmental specialist"
+        bilingual_es = "especialista bilingüe certificado" if (req.requires_bilingual if req.requires_bilingual is not None else True) else "especialista en desarrollo"
+
         reply = (
             f"### Compliant 45-Day Pathway Recommendation\n\n"
             f"**Triage Status:** {routes.age_out_triage.triage_level.value} ({routes.age_out_triage.recommended_action})\n"
-            f"- **Total Estimated Delay:** **{total_est} days** (Clears 45-day IDEA mandate: **YES**)\n"
+            f"- **Total Estimated Delay:** **{total_days} days** (Clears 45-day IDEA mandate: **{clears_str}**)\n"
             f"- **Transmission Method:** Direct EHR Electronic Portal (bypassing paper fax bounce hubs)\n\n"
             f"**Selected Pathway Sequence:**\n"
             + "\n".join([f"{h.hop_number}. **{h.from_provider_name}** ➔ **{h.to_provider_name}** ({h.estimated_wait_days}d via `{h.transmission_method}`)" for h in hops])
@@ -330,11 +334,11 @@ async def chat_endpoint(req: ChatRequest):
             f"**English:**\n"
             f"> Your child has been referred to {eval_hub_name} for an Early Intervention evaluation. "
             f"Because your child is {age} months old, this appointment has been expedited through direct electronic scheduling via {intake_coord_name}. "
-            f"A certified bilingual developmental specialist will complete the evaluation and connect with {therapy_vendor_name} within {int(total_est)} days at zero out-of-pocket cost under Medicaid.\n\n"
+            f"A {bilingual_en} will complete the evaluation and connect with {therapy_vendor_name} within {total_days} days at zero out-of-pocket cost under Medicaid.\n\n"
             f"**Español:**\n"
             f"> Su hijo(a) ha sido derivado(a) a {eval_hub_name} para una evaluación de Intervención Temprana. "
             f"Debido a que su hijo(a) tiene {age} meses de edad, esta cita ha sido programada de manera expedita por portal electrónico directo a través de {intake_coord_name}. "
-            f"Un especialista bilingüe certificado completará la evaluación y coordinará con {therapy_vendor_name} en un plazo máximo de {int(total_est)} días sin costo alguno bajo Medicaid.\n\n"
+            f"Un {bilingual_es} completará la evaluación y coordinará con {therapy_vendor_name} en un plazo máximo de {total_days} días sin costo alguno bajo Medicaid.\n\n"
             f"*Notice: All provider names, facilities, and referral logs analyzed in this report are 100% synthetic research artifacts modeled from public demographic data (Part C Early Intervention Simulation).*"
         )
         
@@ -369,10 +373,16 @@ async def chat_endpoint(req: ChatRequest):
                     {
                         "hop_sequence": h.hop_number,
                         "source_provider_id": h.from_provider_id,
+                        "source_provider_name": h.from_provider_name,
                         "target_provider_id": h.to_provider_id,
+                        "target_provider_name": h.to_provider_name,
+                        "target_role": h.to_role,
                         "transmission_channel": h.transmission_method,
                         "handoff_wait_days": h.estimated_wait_days,
-                        "handoff_reason": "Direct EHR e-referral"
+                        "handoff_reason": h.to_role.replace("_", " "),
+                        "distance_km": h.distance_km,
+                        "target_lat": h.target_lat,
+                        "target_lon": h.target_lon,
                     } for h in hops
                 ],
                 "total_days": total_est,
